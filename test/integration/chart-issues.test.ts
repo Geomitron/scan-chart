@@ -9,7 +9,7 @@ import { generateChartIssuesPage } from '../../tools/chart-issues/page'
 import { sourceNumbers } from '../../tools/chart-issues/thresholds'
 
 describe('the Chart issues page', () => {
-	it('has a row for every issue code, from the example folders and the link table', async () => {
+	it('has an entry for every issue code, from the example folders and the link table', async () => {
 		const markdown = await generateChartIssuesPage()
 		const ids = [...markdown.matchAll(/<a id="([^"]+)"><\/a>/g)].map(match => match[1])
 		expect(ids).toEqual(Object.keys(issueSeverities))

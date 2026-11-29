@@ -24,22 +24,37 @@ const input: ChartIssuesInput = {
 }
 
 describe('the Chart issues page', () => {
-	it('gives each code a row in its section, with an id, its severities, messages, threshold, rules and fix', () => {
+	it('lists the sections and codes, then gives each code an entry with its id, severities, messages, threshold, rules and fix', () => {
 		const markdown = chartIssuesMarkdown(input)
-		expect(markdown.slice(markdown.indexOf('## '))).toBe([
+		expect(markdown.slice(markdown.indexOf('- [Song folder]'))).toBe([
+			'- [Song folder](#song-folder): [noChart](#noChart)',
+			'- [Chart](#chart): [smallLeadingSilence](#smallLeadingSilence)',
+			'',
 			'## Song folder',
 			'',
-			'| Issue | What scan-chart flags | How to fix it |',
-			'| --- | --- | --- |',
-			'| <a id="noChart"></a>`noChart`<br>Error | This chart doesn\'t have "notes.chart"/"notes.mid". | No page says how to fix it yet.<br>`fixIssues` fixes it with `changeHashes`. |',
+			'### <a id="noChart"></a>`noChart`',
+			'',
+			'Error: This chart doesn\'t have "notes.chart"/"notes.mid".',
+			'',
+			'How to fix it:',
+			'',
+			'- No page says how to fix it yet.',
+			'- `fixIssues` fixes it with `changeHashes`.',
 			'',
 			'## Chart',
 			'',
-			'| Issue | What scan-chart flags | How to fix it |',
-			'| --- | --- | --- |',
-			'| <a id="smallLeadingSilence"></a>`smallLeadingSilence`<br>Warning or recommendation | Warning: This track has a note that is less than 1000ms after the '
-			+ 'start of the track.<br>Recommendation: Put the "-" after "\\</i\\>" \\| at \\*the\\* end.<br>Threshold: a warning for a first note less than 1000 ms after '
-			+ `the start. | [](${share}/charting-guidelines-CrWvaq6nLm#leading-silence)<br>[](${share}/syntax-qW9LN5jaPE#invalid-forms "A \\"quoted\\" title") |`,
+			'### <a id="smallLeadingSilence"></a>`smallLeadingSilence`',
+			'',
+			'Warning: This track has a note that is less than 1000ms after the start of the track.',
+			'',
+			'Recommendation: Put the "-" after "\\</i\\>" \\| at \\*the\\* end.',
+			'',
+			'Threshold: a warning for a first note less than 1000 ms after the start.',
+			'',
+			'How to fix it:',
+			'',
+			`- [](${share}/charting-guidelines-CrWvaq6nLm#leading-silence)`,
+			`- [](${share}/syntax-qW9LN5jaPE#invalid-forms "A \\"quoted\\" title")`,
 			'',
 		].join('\n'))
 	})

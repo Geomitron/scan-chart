@@ -1,7 +1,8 @@
 // The Chart issues page of the Charting docs, as Markdown: each issue code scan-chart reports, with its severity, its
 // message, its threshold where it has one, whether `fixIssues` fixes it, and the places in the docs that say how to fix
-// it (Geo, inbox request 1392 Q15 A, with Q9 A for the threshold). Each row's first cell has the code as its id, so a
-// rule can link to its row.
+// it (Geo, inbox request 1392 Q15 A, with Q9 A for the threshold). Each code is an entry in its section, under a heading
+// whose id is the code, so a rule can link to its entry; a list after the introduction links each section and entry
+// (Geo, inbox request 1597 [c1]: no tables, and a table of contents).
 //
 // A link to a rule has no text: the docs' publisher writes the titles of its page and heading there, and of the
 // expandable section it's in, which the link's title gives.
@@ -34,7 +35,13 @@ export interface ChartIssuesInput {
 	readonly fixes: { readonly [code in IssueCode]?: FixHashes }
 }
 
-const groupTitles: { readonly [group in IssueGroup]: string } = { folder: 'Song folder', metadata: 'Metadata', chart: 'Chart', spelling: 'Spelling' }
+/** Each section's title, and its heading's id: the title's slug, as the docs' publisher gives a heading. */
+const groupHeadings: { readonly [group in IssueGroup]: { readonly title: string; readonly id: string } } = {
+	folder: { title: 'Song folder', id: 'song-folder' },
+	metadata: { title: 'Metadata', id: 'metadata' },
+	chart: { title: 'Chart', id: 'chart' },
+	spelling: { title: 'Spelling', id: 'spelling' },
+}
 /** A line under a section's heading, where its title needs one. */
 const groupLines: { readonly [group in IssueGroup]?: string } = { spelling: 'Lines of the chart file or song.ini that aren\'t written in the standard form.' }
 const severityNames: { readonly [severity in IssueSeverity]: string } = { error: 'Error', warning: 'Warning', recommendation: 'Recommendation' }
@@ -67,30 +74,38 @@ export function chartIssuesMarkdown(input: ChartIssuesInput): string {
 	]
 	if (problems.length) throw new Error(problems.join('\n'))
 
-	const row = (code: IssueCode) => {
+	/** A code's entry: its heading, each severity with its message, the threshold, and the list of how to fix it. */
+	const entry = (code: IssueCode) => {
 		const { messages } = input.messages.get(code)!
 		const ordered = [...messages].sort((a, b) => severityOrder.indexOf(a.severity) - severityOrder.indexOf(b.severity))
-		const severities = ordered.map(({ severity }) => severityNames[severity])
-		const issue = [`<a id="${code}"></a>\`${code}\``, severities.length === 1 ? severities[0] : `${severities.slice(0, -1).join(', ')} or ${severities.at(-1)!.toLowerCase()}`]
-		const flagged = [
-			...ordered.map(({ severity, message }) => (ordered.length === 1 ? '' : `${severityNames[severity]}: `) + escaped(message)),
-			...input.thresholds[code] ? [`Threshold: ${escaped(input.thresholds[code])}.`] : [],
-		]
 		const links = input.links[code]!
 		const fix = input.fixes[code]
 		const howToFix = [
 			...links.length ? links.map(link => `[](${link.href}${link.expandable ? ` "${link.expandable.replace(/["\\]/g, '\\$&')}"` : ''})`) : ['No page says how to fix it yet.'],
 			...fix ? [fixLines[fix]] : [],
 		]
-		return `| ${[issue, flagged, howToFix].map(cell => cell.join('<br>')).join(' | ')} |`
+		return [
+			`### <a id="${code}"></a>\`${code}\``,
+			...ordered.map(({ severity, message }) => `${severityNames[severity]}: ${escaped(message)}`),
+			...input.thresholds[code] ? [`Threshold: ${escaped(input.thresholds[code])}.`] : [],
+			'How to fix it:',
+			howToFix.map(line => `- ${line}`).join('\n'),
+		]
 	}
 
-	const sections = (Object.keys(groupTitles) as IssueGroup[]).flatMap(group => {
-		const codes = input.codes.filter(code => input.messages.get(code)!.group === group)
-		const table = ['| Issue | What scan-chart flags | How to fix it |', '| --- | --- | --- |', ...codes.map(row)].join('\n')
-		return codes.length ? [`## ${groupTitles[group]}`, ...groupLines[group] ? [groupLines[group]] : [], table] : []
-	})
-	return `${[...intro, ...sections].join('\n\n')}\n`
+	const groups = (Object.keys(groupHeadings) as IssueGroup[])
+		.map(group => ({ group, codes: input.codes.filter(code => input.messages.get(code)!.group === group) }))
+		.filter(({ codes }) => codes.length)
+	const contents = groups.map(({ group, codes }) => {
+		const { title, id } = groupHeadings[group]
+		return `- [${title}](#${id}): ${codes.map(code => `[${code}](#${code})`).join(', ')}`
+	}).join('\n')
+	const sections = groups.flatMap(({ group, codes }) => [
+		`## ${groupHeadings[group].title}`,
+		...groupLines[group] ? [groupLines[group]] : [],
+		...codes.flatMap(entry),
+	])
+	return `${[...intro, contents, ...sections].join('\n\n')}\n`
 }
 
 /**
