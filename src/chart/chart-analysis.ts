@@ -542,7 +542,7 @@ export function findChartIssues(
 				// difficultyForbiddenNote
 				{
 					if (track.difficulty === 'hard') {
-						if (noteGroup.length === 3 && (typeCount(noteGroup, blackTypes) < 3 || typeCount(noteGroup, whiteTypes) < 3)) {
+						if (noteGroup.length === 3 && typeCount(noteGroup, blackTypes) < 3 && typeCount(noteGroup, whiteTypes) < 3) {
 							addIssue('difficultyForbiddenNote', noteGroup[0]) // No 3-note chords that mix white/black
 						}
 					} else if (track.difficulty === 'medium') {
