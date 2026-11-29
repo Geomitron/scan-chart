@@ -386,7 +386,7 @@ function groupIntoPhrases(
 	const result: VocalPhrase[] = []
 	for (const [phraseIndex, phrase] of timedPhrases.entries()) {
 		// A phrase holds the notes and lyrics from its start tick through its end tick, unless the next phrase starts on
-		// its end tick (`docs/mid/vocals.mdx`), as Clone Hero reads lyrics (Chart.cs:501-508). A .chart lyric outside
+		// its end tick (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR), as Clone Hero reads lyrics (Chart.cs:501-508). A .chart lyric outside
 		// every phrase is ignored; a .mid lyric before a phrase belongs to it, as YARG's MIDI vocals loader reads it.
 		const phraseEnd = phrase.tick + phrase.length
 		const holdsBefore = timedPhrases[phraseIndex + 1]?.tick === phraseEnd ? phraseEnd : phraseEnd + 1

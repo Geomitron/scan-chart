@@ -28,7 +28,7 @@ export interface DeprecatedTagNormalization {
 }
 
 /**
- * Every rewrite a song needs to leave the deprecated song.ini tags it can (`docs/ini/settings.mdx`), as `fixIssues`
+ * Every rewrite a song needs to leave the deprecated song.ini tags it can (https://docs.enchor.us/share/e7g7a5j1ot/p/settings-2pgeMbCnzy), as `fixIssues`
  * fixes their `deprecatedIniTag` and `defaultIniValue` issues. A chart rewrite is listed only where the song plays the
  * same with it, phrases and every canonical hash included. `delay` with a value stays: removing it moves every note
  * against the audio. So does `multiplier_note = 116` where a `.mid` chart's solos would otherwise read as star power.

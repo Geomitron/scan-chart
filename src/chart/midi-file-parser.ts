@@ -400,7 +400,7 @@ function hasLongDeltaTime({ data, chunks }: MidiTokens, rules: MidiTrackRules): 
 
 /**
  * The track each vocal part is read from: the first of its tracks, except that a `HARMn` wins over a `PART HARMn`
- * wherever it is, as YARG reads them (`docs/mid/vocals.mdx`, "Both HARMn and PART HARMn for one part").
+ * wherever it is, as YARG reads them (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR#invalid-forms, "Both HARMn and PART HARMn for one part").
  */
 function vocalPartTracks(tracks: readonly MidiSourceTrack[]): Map<string, MidiSourceTrack> {
 	const chosen = new Map<string, MidiSourceTrack>()

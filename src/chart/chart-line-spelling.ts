@@ -5,7 +5,7 @@
 export type ChartEventSection = 'sync' | 'events' | 'track'
 
 /**
- * How scan-chart reads a line that isn't in the standard spelling (`docs/chart/syntax.mdx`). The standard stays strict
+ * How scan-chart reads a line that isn't in the standard spelling (https://docs.enchor.us/share/e7g7a5j1ot/p/syntax-qW9LN5jaPE). The standard stays strict
  * and the games don't need to read more; scan-chart reads what such a line probably means and saves it the standard way
  * (`scan-chart-nonstandard-reading.docx`, agreed 14 October 2026).
  *

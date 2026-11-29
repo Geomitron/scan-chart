@@ -14,7 +14,7 @@ export interface MidiTextLikeEvent {
 /**
  * The text of an event a vocal track reads as a lyric or text event, or `undefined` when it isn't one. Every scanner
  * reads every type of text event so, except a copyright notice (FF 02) and a track name (FF 03): FF 01 and FF 04 to
- * FF 09 (`docs/mid/vocals.mdx`). The MIDI reader gives FF 08 and FF 09 as unknown meta events, so their text is
+ * FF 09 (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR). The MIDI reader gives FF 08 and FF 09 as unknown meta events, so their text is
  * decoded here as the reader decodes text.
  */
 export function vocalTrackEventText(event: MidiTextLikeEvent): string | undefined {
@@ -301,12 +301,12 @@ const discoFlipRegex = /^\s*\[?mix[ _][0-3][ _]drums[0-5](d|dnoflip|easy|easynok
  *   (YARG's ProcessLyric accepts it).
  *
  * - **note events** (`noteOn` / `noteOff`) pair as an instrument track's do
- *   (`docs/mid/note-pairing.mdx`): a note-off ends the latest open note of its
+ *   (https://docs.enchor.us/share/e7g7a5j1ot/p/note-pairing-7ulu58jSgM): a note-off ends the latest open note of its
  *   number and channel, and a velocity-0 noteOn counts as a noteOff. They're
  *   routed: 0 → rangeShifts, 1 → lyricShifts, 105 → phrases105, 106 →
  *   phrases106, 116 → starPower, 36–84 / 96 → notes. Then overlapping
  *   notes of one pitch are trimmed as overlapping sustains are, and of two at
- *   one tick the longer is kept (`docs/mid/vocals.mdx`, "Overlapping notes of
+ *   one tick the longer is kept (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR#invalid-forms, "Overlapping notes of
  *   one part").
  *
  * Requires tick-sorted input — `trackEvents` must already be in absolute time
@@ -426,7 +426,7 @@ export function scanVocalTrack<T extends MidiLyricEvent>(trackEvents: T[]): Voca
 }
 
 /**
- * Trims overlapping vocal notes of one pitch as overlapping sustains are trimmed (`docs/mid/vocals.mdx`, "Overlapping
+ * Trims overlapping vocal notes of one pitch as overlapping sustains are trimmed (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR#invalid-forms, "Overlapping
  * notes of one part"): of two notes at one tick, the longer is kept, and otherwise the earlier note ends where the
  * later starts, and the later runs to whichever end is later. Returns the notes kept, in their order.
  */
@@ -487,7 +487,7 @@ const trailingStripSymbols = new Set(['+', '#', '^', '*', '%', '/', '$'])
  * Whether a lyric has a `-` or `+` that isn't at its end: outside the run of symbols that ends it, and outside a
  * formatting tag such as `<voffset=-1>`. Clone Hero joins the next syllable to a lyric with a `-` anywhere in it, and
  * a lyric that starts with `+` to the one before it; YARG and scan-chart take the symbols' meaning only from the end
- * (`docs/mid/vocals.mdx`, "A - or + that isn't at the end of a lyric").
+ * (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR#invalid-forms, "A - or + that isn't at the end of a lyric").
  */
 export function hasMisplacedJoinSymbol(text: string): boolean {
 	let trailEnd = text.length

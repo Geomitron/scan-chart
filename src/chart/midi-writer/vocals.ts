@@ -61,7 +61,7 @@ export function buildVocalPartTrack(
 	const hasHarm1 = vocalTracks.parts.harmony1 !== undefined
 
 	// Phrase markers. A phrase of length 0 stays at length 0: it holds the notes and lyrics on its tick
-	// (`docs/mid/vocals.mdx`), and a tick longer, it would hold the next tick's too.
+	// (https://docs.enchor.us/share/e7g7a5j1ot/p/vocals-and-harmonies-ibhuqecDbR), and a tick longer, it would hold the next tick's too.
 	if (isHarm3 && hasHarm1 && vocalTracks.parts.harmony2 !== undefined) {
 		// no-op: all phrases come from CopyDown on re-parse.
 	} else if (isHarm2 || isHarm3) {
