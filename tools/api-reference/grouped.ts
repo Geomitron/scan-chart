@@ -3,12 +3,12 @@
 // src/index.ts, opened by a doc comment on an export statement, and the whole of src/competitive.ts. Each name's text
 // is TypeDoc's page for it (options in typedoc.json), with its headings one level down and its links going to the
 // name's heading on its group's page.
-import { readFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, posix, resolve } from 'node:path'
 
 import ts from 'typescript'
-
-import { typedocPages } from './generate'
 
 const repositoryRoot = resolve(__dirname, '../..')
 
@@ -43,6 +43,34 @@ const competitivePage = { slug: 'competitive', title: 'scan-chart/competitive' }
 export async function generateGroupedReference(): Promise<GroupedPage[]> {
 	const source = async (file: string) => (await readFile(join(repositoryRoot, file), 'utf8')).replace(/\r\n/g, '\n')
 	return groupedReference(await typedocPages(), await source('src/index.ts'), await source('src/competitive.ts'))
+}
+
+/**
+ * TypeDoc's Markdown page for each exported name (options in typedoc.json), by its path relative to TypeDoc's output
+ * folder, such as `index/functions/parseSong.mdx`, with LF line endings. TypeDoc fails, and so does this, when an
+ * exported name's type refers to a type that the package doesn't export (`treatWarningsAsErrors` in typedoc.json).
+ */
+export async function typedocPages(): Promise<ReadonlyMap<string, string>> {
+	const typedocOutput = await mkdtemp(join(tmpdir(), 'scan-chart-typedoc-'))
+	try {
+		const typedoc = spawnSync(process.execPath, [join(repositoryRoot, 'node_modules/typedoc/bin/typedoc'), '--out', typedocOutput], {
+			cwd: repositoryRoot,
+			encoding: 'utf8',
+		})
+		if (typedoc.status !== 0) throw new Error(`TypeDoc failed:\n${typedoc.stdout}${typedoc.stderr}`)
+		const pages = new Map<string, string>()
+		for (const file of await filesUnder(typedocOutput)) pages.set(file, (await readFile(join(typedocOutput, file), 'utf8')).replace(/\r\n/g, '\n'))
+		return pages
+	} finally {
+		await rm(typedocOutput, { recursive: true, force: true })
+	}
+}
+
+/** The paths of the files under `folder`, relative to it, with `/` between their parts on every platform. */
+async function filesUnder(folder: string): Promise<string[]> {
+	return (await readdir(folder, { recursive: true, withFileTypes: true }))
+		.filter(entry => entry.isFile())
+		.map(entry => posix.join(...join(entry.parentPath, entry.name).slice(folder.length + 1).split(/[\\/]/)))
 }
 
 /** The reference's pages from TypeDoc's pages and the two entry points' source. */
@@ -154,7 +182,7 @@ function headingText(markdown: string): string {
 	return markdown.replace(/`/g, '').replace(/\\(.)/g, '$1')
 }
 
-/** The ids a page's headings get, as GitHub, Mintlify and the Docmost publisher make them: unique on the page. */
+/** The ids a page's headings get, as GitHub and the Docmost publisher make them: unique on the page. */
 export class Slugger {
 	private readonly used = new Map<string, number>()
 
