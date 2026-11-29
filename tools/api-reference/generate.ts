@@ -40,6 +40,14 @@ export interface ApiReference {
 }
 
 export async function generateApiReference(): Promise<ApiReference> {
+	return convertTypedocOutput(await typedocPages())
+}
+
+/**
+ * TypeDoc's Markdown page for each exported name (options in typedoc.json), by its path relative to TypeDoc's output
+ * folder, such as `index/functions/parseSong.mdx`, with LF line endings.
+ */
+export async function typedocPages(): Promise<ReadonlyMap<string, string>> {
 	const typedocOutput = await mkdtemp(join(tmpdir(), 'scan-chart-typedoc-'))
 	try {
 		const typedoc = spawnSync(process.execPath, [join(repositoryRoot, 'node_modules/typedoc/bin/typedoc'), '--out', typedocOutput], {
@@ -47,7 +55,9 @@ export async function generateApiReference(): Promise<ApiReference> {
 			encoding: 'utf8',
 		})
 		if (typedoc.status !== 0) throw new Error(`TypeDoc failed:\n${typedoc.stdout}${typedoc.stderr}`)
-		return await convertTypedocOutput(typedocOutput)
+		const pages = new Map<string, string>()
+		for (const file of await filesUnder(typedocOutput)) pages.set(file, toLf(await readFile(join(typedocOutput, file), 'utf8')))
+		return pages
 	} finally {
 		await rm(typedocOutput, { recursive: true, force: true })
 	}
@@ -65,8 +75,8 @@ export function toLf(text: string): string {
 	return text.replace(/\r\n/g, '\n')
 }
 
-async function convertTypedocOutput(typedocOutput: string): Promise<ApiReference> {
-	const files = await filesUnder(typedocOutput)
+function convertTypedocOutput(typedoc: ReadonlyMap<string, string>): ApiReference {
+	const files = [...typedoc.keys()]
 	const pages = new Map<string, string>()
 	const navigation: NavigationGroup[] = []
 	for (const entryPoint of entryPoints) {
@@ -75,7 +85,7 @@ async function convertTypedocOutput(typedocOutput: string): Promise<ApiReference
 			const kindPages = files
 				.filter(file => kind.folders.some(folder => file.startsWith(`${entryPoint.folder}/${folder}/`)))
 				.sort((a, b) => posix.basename(a).toLowerCase().localeCompare(posix.basename(b).toLowerCase(), 'en'))
-			for (const file of kindPages) pages.set(file, toMintlifyPage(file, await readFile(join(typedocOutput, file), 'utf8')))
+			for (const file of kindPages) pages.set(file, toMintlifyPage(file, typedoc.get(file)!))
 			if (kindPages.length > 0) groups.push({ group: kind.group, pages: kindPages.map(file => `${apiRoute}/${file.replace(/\.mdx$/, '')}`) })
 		}
 		navigation.push({ group: entryPoint.group, pages: groups })
