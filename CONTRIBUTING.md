@@ -36,7 +36,7 @@ The vectors are in `test/golden-vectors/suites`, one folder for each approved su
 
 ## Update the API reference
 
-The docs site's API reference, in `docs/scan-chart/api`, has a page for each name the package exports, generated from the doc comments by TypeDoc. After you change an export or its doc comment, run `npm run docs:api` and commit the pages and `docs/docs.json` with the change. `npm run test:integration` fails while they're out of date, and `npm run docs:api` fails when the API uses a type that the package doesn't export.
+The [API reference](https://docs.enchor.us/share/e7g7a5j1ot/p/api-reference-kWojfLci8Z) is generated from the doc comments of the package's exports at each release, so this repository has no copy of its pages. After you change an export or its doc comment, run `npm run docs:api:pages -- <folder>` to write the reference's pages into that folder as Markdown files, and read the pages of the names you changed. The command fails when the API uses a type that the package doesn't export, and `npm run test:integration` runs the same check.
 
 ## Release a change
 
