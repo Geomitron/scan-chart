@@ -554,8 +554,8 @@ export function findChartIssues(
 							}
 						}
 					} else if (track.difficulty === 'easy') {
-						if (noteGroup.length === 3) {
-							addIssue('difficultyForbiddenNote', noteGroup[0])
+						if (noteGroup.length === 3 || typeCount(noteGroup, blackTypes) > 0) {
+							addIssue('difficultyForbiddenNote', noteGroup[0]) // No 3-note chords and no black notes
 						} else if (noteGroup.length === 2 && !(typeCount(noteGroup, white12Type) === 2 || typeCount(noteGroup, white23Type) === 2)) {
 							addIssue('difficultyForbiddenNote', noteGroup[0])
 						}
