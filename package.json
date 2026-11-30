@@ -67,6 +67,7 @@
 		"eslint-plugin-prettier": "^5.5.5",
 		"prettier": "^3.2.5",
 		"prettier-eslint": "^16.3.0",
+		"scan-chart-baseline": "npm:scan-chart@8.0.3",
 		"tsup": "^9.0.0",
 		"tsx": "^4.20.4",
 		"typescript": "^5.9.2",
