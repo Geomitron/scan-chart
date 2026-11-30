@@ -6,7 +6,7 @@ import { defaultMetadata } from 'src/ini/metadata'
 import { Difficulty, Instrument } from 'src/types'
 
 /*
- * The authored cases of the next suite, v6: the canonical `canonical-20260801` profile only. Approved suites are
+ * The authored cases of the next suite, v7: the canonical `canonical-20260801` profile only. Approved suites are
  * frozen in `suites/`; changing a case here changes only drafts generated from now on.
  */
 
@@ -250,6 +250,7 @@ export const sourceCases: readonly AuthoredSourceCase[] = [
 	...chartFlamCases(),
 	...midiFlamVelocityCases(),
 	...kickPairCases(),
+	...defaultChordSnapCases(),
 	...greenPairCases(),
 	...discoCases(),
 	...syncTrackAndInstrumentCases(),
@@ -686,6 +687,71 @@ function kickPairCases(): AuthoredSourceCase[] {
 			bytes: midi([midiTrack('PART DRUMS', [...note(0, 97, 0), ...note(1, 96, 0), ...note(1, 95, 480)])]),
 			target: { instrument: 'drums', difficulty: 'expert' },
 			modifiers: { ...resolvedModifiers, chord_snap_threshold: 2 },
+		},
+	]
+}
+
+/**
+ * A `.mid` chart whose song.ini leaves `chord_snap_threshold` at its default, -1, snaps a note 1 to 10 ticks after a
+ * chord into it on every instrument but drums, as Rock Band 3 does; 0 and other negative values snap nothing, and a
+ * `.chart` chart snaps nothing by default.
+ */
+function defaultChordSnapCases(): AuthoredSourceCase[] {
+	// Notes 1, 10, 11 and 15 ticks after a chord, at 480 ticks per beat: [tick, lane], lane 0 the lowest. Snapping at the
+	// .mid default joins the notes at 481 and 490 to the chord at 480, and those at 1445 and 1450 to the chord at 1440.
+	// The notes at 971 and 1455 stay notes of their own, 11 and 15 ticks after their chords.
+	const chordSnapPattern = [[0, 0], [480, 0], [481, 1], [490, 2], [960, 0], [971, 1], [1440, 0], [1445, 1], [1450, 2], [1455, 3], [1920, 0]] as const
+	const midiOf = (name: string, lowest: number) => midi([midiTrack(name, chordSnapPattern.flatMap(([tick, lane]) => note(tick, lowest + lane, 0)))])
+	const guitar = midiOf('PART GUITAR', 96)
+	const snaps = 'the notes 1 and 10 ticks after the chord at 480 and 5 and 10 ticks after the chord at 1440 join their chords; those 11 and 15 ticks after a chord stay apart'
+	return [
+		{
+			id: 'source-midi-chord-snap-default-guitar',
+			purpose: `.mid guitar, chord_snap_threshold -1, the default: ${snaps}.`,
+			format: 'mid',
+			bytes: guitar,
+			target: { instrument: 'guitar', difficulty: 'expert' },
+		},
+		{
+			id: 'source-midi-chord-snap-default-keys',
+			purpose: `.mid keys, chord_snap_threshold -1, the default: ${snaps}.`,
+			format: 'mid',
+			bytes: midiOf('PART KEYS', 96),
+			target: { instrument: 'keys', difficulty: 'expert' },
+		},
+		{
+			id: 'source-midi-chord-snap-default-ghl',
+			purpose: `.mid 6-fret guitar, chord_snap_threshold -1, the default: ${snaps}.`,
+			format: 'mid',
+			bytes: midiOf('PART GUITAR GHL', 95),
+			target: { instrument: 'guitarghl', difficulty: 'expert' },
+		},
+		{
+			id: 'source-midi-chord-snap-default-drums',
+			purpose: '.mid drums, chord_snap_threshold -1, the default: no note snaps, since drums don\'t snap by default.',
+			format: 'mid',
+			bytes: midiOf('PART DRUMS', 96),
+			target: { instrument: 'drums', difficulty: 'expert' },
+		},
+		...([0, -2] as const).map((threshold): AuthoredSourceCase => ({
+			id: `source-midi-chord-snap-${threshold === 0 ? 'zero' : 'negative'}`,
+			purpose: `.mid guitar, chord_snap_threshold ${threshold}: no note snaps.`,
+			format: 'mid',
+			bytes: guitar,
+			target: { instrument: 'guitar', difficulty: 'expert' },
+			modifiers: { ...resolvedModifiers, chord_snap_threshold: threshold },
+		})),
+		{
+			id: 'source-chart-chord-snap-default',
+			purpose: '.chart guitar, chord_snap_threshold -1, the default: no note snaps, since a .chart chart snaps only with a positive value.',
+			format: 'chart',
+			bytes: chart({
+				Song: ['Resolution = 480'],
+				SyncTrack: ['0 = B 120000', '0 = TS 4'],
+				Events: [],
+				ExpertSingle: chordSnapPattern.map(([tick, lane]) => `${tick} = N ${lane} 0`),
+			}),
+			target: { instrument: 'guitar', difficulty: 'expert' },
 		},
 	]
 }
@@ -1590,7 +1656,7 @@ function modifierCases(): AuthoredSongCase[] {
 			],
 		},
 		midiWithIni('song-ini-modifiers-mid-defaults',
-			'C11: .mid with no modifier keys in song.ini, the control for the other MIDI modifier vectors.',
+			'C11: .mid with no modifier keys in song.ini, the control for the other MIDI modifier vectors. The note 3 ticks after the note at 840 joins it, as a .mid chart snaps chords by default.',
 			modifierMidi(), songIni(songIniBase)),
 		midiWithIni('song-ini-modifiers-mid-signed-integers',
 			'C11: integers parse like int.TryParse: "+250" is 250 and "050" is 50.',
@@ -1599,8 +1665,19 @@ function modifierCases(): AuthoredSongCase[] {
 			'C11: "170.5", "1e3", "2147483648" and "103.0" are not integers, so every modifier keeps its default; TrackHashes equal song-ini-modifiers-mid-defaults.',
 			modifierMidi(), songIni([...songIniBase, 'hopo_frequency = 170.5', 'sustain_cutoff_threshold = 1e3', 'chord_snap_threshold = 2147483648', 'multiplier_note = 103.0'])),
 		midiWithIni('song-ini-modifiers-clamp-and-negative',
-			'C11: hopo_frequency 70000 is clamped to 65535, a negative sustain_cutoff_threshold uses the default, and "-0" is 0.',
+			'C11: hopo_frequency 70000 is clamped to 65535, a negative sustain_cutoff_threshold uses the default, and chord_snap_threshold "-0" is 0, so no note snaps.',
 			modifierMidi(), songIni([...songIniBase, 'hopo_frequency = 70000', 'sustain_cutoff_threshold = -5', 'chord_snap_threshold = -0'])),
+		midiWithIni('song-ini-chord-snap-minus-one',
+			'.mid with chord_snap_threshold -1, its default: TrackHashes equal song-ini-modifiers-mid-defaults.',
+			modifierMidi(), songIni([...songIniBase, 'chord_snap_threshold = -1'])),
+		midiWithIni('song-ini-chord-snap-zero',
+			'.mid with chord_snap_threshold 0: no note snaps, so the note 3 ticks after the note at 840 stays a note of its own.',
+			modifierMidi(), songIni([...songIniBase, 'chord_snap_threshold = 0'])),
+		{
+			id: 'song-ini-chord-snap-chart-default',
+			purpose: '.chart without chord_snap_threshold: no note snaps, so the note a tick after the note at 336 stays a note of its own.',
+			files: [{ name: 'notes.chart', bytes: modifierChart() }, { name: 'song.ini', bytes: songIni(songIniBase) }],
+		},
 		midiWithIni('song-ini-modifiers-booleans',
 			'C11: booleans read like TryGetBool: eighthnote_hopo "2" and pro_drums "-1" are true, and five_lane_drums "yes" is false.',
 			midi([modifierGuitarTrack(), fourPadDrums()]),
