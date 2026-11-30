@@ -1,5 +1,12 @@
 # scan-chart
 
+## 8.0.3
+
+### Patch Changes
+
+- Remove the unused audio fingerprint code and its `stream-audio-fingerprint` dependency, whose repository was deleted, so the package installs again
+- Update `exifreader` to 4.54 and `lodash` to 4.18 for their security fixes
+
 ## 8.0.1
 
 ### Patch Changes
