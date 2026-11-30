@@ -94,7 +94,7 @@ export interface ParseRules {
 	 */
 	readonly midiTextByteOrderMark: 'kept' | 'dropped'
 	/**
-	 * How a `.mid` chart snaps chords when song.ini leaves `chord_snap_threshold` at its default, -1 or no line:
+	 * How a `.mid` chart snaps chords when song.ini leaves `chord_snap_threshold` at its default, any negative value or no line:
 	 * `instrumentsButDrums` snaps every instrument but drums at `defaultMidiChordSnapThreshold`, as Rock Band 3 joins
 	 * notes into chords; `off` snaps none, as Clone Hero 1.1 does.
 	 */

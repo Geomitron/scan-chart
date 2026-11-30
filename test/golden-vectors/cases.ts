@@ -692,8 +692,8 @@ function kickPairCases(): AuthoredSourceCase[] {
 }
 
 /**
- * A `.mid` chart whose song.ini leaves `chord_snap_threshold` at its default, -1, snaps a note 1 to 10 ticks after a
- * chord into it on every instrument but drums, as Rock Band 3 does; 0 and other negative values snap nothing, and a
+ * A `.mid` chart whose song.ini leaves `chord_snap_threshold` at its default, -1 or any other negative value, snaps a
+ * note 1 to 10 ticks after a chord into it on every instrument but drums, as Rock Band 3 does; 0 snaps nothing, and a
  * `.chart` chart snaps nothing by default.
  */
 function defaultChordSnapCases(): AuthoredSourceCase[] {
@@ -735,7 +735,9 @@ function defaultChordSnapCases(): AuthoredSourceCase[] {
 		},
 		...([0, -2] as const).map((threshold): AuthoredSourceCase => ({
 			id: `source-midi-chord-snap-${threshold === 0 ? 'zero' : 'negative'}`,
-			purpose: `.mid guitar, chord_snap_threshold ${threshold}: no note snaps.`,
+			purpose: threshold === 0 ?
+				'.mid guitar, chord_snap_threshold 0: no note snaps.'
+			:	`.mid guitar, chord_snap_threshold -2, a negative value other than -1, which reads as the default: ${snaps}.`,
 			format: 'mid',
 			bytes: guitar,
 			target: { instrument: 'guitar', difficulty: 'expert' },

@@ -1038,8 +1038,9 @@ function getFretNoteTypeFromEventType(eventType: EventType): NoteType | null {
 export const defaultMidiChordSnapThreshold = 11
 
 /**
- * The chord snap threshold of one track, in ticks; 0 or less snaps nothing. song.ini's `chord_snap_threshold` as written,
- * except its default, -1: `defaultMidiChordSnapThreshold` for a `.mid` track that `midiDefaultChordSnap` snaps, else 0.
+ * The chord snap threshold of one track, in ticks; 0 snaps nothing. song.ini's `chord_snap_threshold` as written, except
+ * that any negative value selects the default, as with `sustain_cutoff_threshold`: `defaultMidiChordSnapThreshold` for a
+ * `.mid` track that `midiDefaultChordSnap` snaps, else 0.
  */
 export function chordSnapThreshold(
 	chord_snap_threshold: number,
@@ -1047,7 +1048,7 @@ export function chordSnapThreshold(
 	instrument: Instrument,
 	midiDefaultChordSnap: ParseRules['midiDefaultChordSnap'],
 ): number {
-	if (chord_snap_threshold !== -1) return chord_snap_threshold
+	if (chord_snap_threshold >= 0) return chord_snap_threshold
 	return format === 'mid' && instrument !== 'drums' && midiDefaultChordSnap === 'instrumentsButDrums' ? defaultMidiChordSnapThreshold : 0
 }
 

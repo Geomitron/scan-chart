@@ -146,8 +146,8 @@ export interface ScannedChartMetadata {
 	sustain_cutoff_threshold?: number
 	/**
 	 * In ticks: a note less than this after a chord moves to the chord's tick and joins it, keeping its own sustain.
-	 * At -1, the default, a .mid chart snaps notes 1 to 10 ticks after a chord on every instrument but drums, and a
-	 * .chart chart snaps none. 0 and other negative values snap nothing.
+	 * Any negative value, -1 by default, selects the default: a .mid chart snaps notes 1 to 10 ticks after a chord on
+	 * every instrument but drums, and a .chart chart snaps none. 0 snaps nothing.
 	 */
 	chord_snap_threshold?: number
 	/**

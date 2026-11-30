@@ -137,7 +137,7 @@ export function midiSustainCutoff(chart: ParsedChart, setCutoff: number): { valu
 
 /**
  * Whether a `.mid` file of `chart` reads back as it is only with `chord_snap_threshold = 0` in song.ini. With the key
- * at its default, -1, a `.mid` file snaps a note less than `defaultMidiChordSnapThreshold` ticks after a chord on every
+ * at its default, no line or any negative value, a `.mid` file snaps a note less than `defaultMidiChordSnapThreshold` ticks after a chord on every
  * instrument but drums, and `chart` may hold such notes apart, as a `.chart` file does.
  */
 export function midiNeedsChordSnapOff(chart: ParsedChart, setThreshold: number): boolean {

@@ -37,7 +37,9 @@ describe('a .mid chart without chord_snap_threshold', () => {
 	for (const parse of [parseChartFile, parseChartFileCanonicalIdentity]) {
 		it(`snaps a note 1 to 10 ticks after a chord into it, not one 11 ticks after (${parse.name})`, () => {
 			expect(expertNotes(parse(guitarMidi, 'mid'), 'guitar')).toEqual(snapped)
-			expect(expertNotes(parse(guitarMidi, 'mid', { chord_snap_threshold: -1 }), 'guitar')).toEqual(snapped)
+			for (const negative of [-1, -2, -2147483648]) {
+				expect(expertNotes(parse(guitarMidi, 'mid', { chord_snap_threshold: negative }), 'guitar')).toEqual(snapped)
+			}
 		})
 	}
 
@@ -61,10 +63,17 @@ describe('a .mid chart without chord_snap_threshold', () => {
 })
 
 describe('chord_snap_threshold set in a .mid chart', () => {
-	it.each([0, -2])('snaps nothing at %i', threshold => {
+	it('snaps nothing at 0', () => {
 		for (const parse of [parseChartFile, parseChartFileCanonicalIdentity]) {
-			expect(expertNotes(parse(guitarMidi, 'mid', { chord_snap_threshold: threshold }), 'guitar')).toEqual(asWritten)
+			expect(expertNotes(parse(guitarMidi, 'mid', { chord_snap_threshold: 0 }), 'guitar')).toEqual(asWritten)
 		}
+	})
+
+	it('reads any negative value as the default: no drum note snaps, and the frozen profile snaps nothing', () => {
+		expect(expertNotes(parseChartFile(midi('PART DRUMS'), 'mid', { chord_snap_threshold: -2 }), 'drums')).toEqual([
+			[0, noteTypes.kick], [480, noteTypes.kick], [490, noteTypes.redDrum], [960, noteTypes.kick], [971, noteTypes.redDrum],
+		])
+		expect(expertNotes(parseChartFileFrozenLegacyIdentity(guitarMidi, 'mid', { chord_snap_threshold: -2 }), 'guitar')).toEqual(asWritten)
 	})
 
 	it('snaps a note less than a positive value after a chord, drums too', () => {
@@ -76,7 +85,7 @@ describe('chord_snap_threshold set in a .mid chart', () => {
 		])
 	})
 
-	it('reads the key from song.ini: without it or at -1 the default, at 0 none', () => {
+	it('reads the key from song.ini: without it or at a negative value the default, at 0 none', () => {
 		const ticks = (ini: string | null) => {
 			const files = [{ fileName: 'notes.mid', data: guitarMidi }, ...(ini === null ? [] : [{ fileName: 'song.ini', data: encode(`[song]\nname = Song\n${ini}`) }])]
 			return expertNotes(parseChartAndIni(files).parsedChart!, 'guitar').map(([tick]) => tick)
@@ -84,25 +93,31 @@ describe('chord_snap_threshold set in a .mid chart', () => {
 		expect(ticks(null)).toEqual([0, 480, 480, 960, 971])
 		expect(ticks('')).toEqual([0, 480, 480, 960, 971])
 		expect(ticks('chord_snap_threshold = -1\n')).toEqual([0, 480, 480, 960, 971])
+		expect(ticks('chord_snap_threshold = -2\n')).toEqual([0, 480, 480, 960, 971])
+		expect(ticks('chord_snap_threshold = -2147483648\n')).toEqual([0, 480, 480, 960, 971])
 		expect(ticks('chord_snap_threshold = 0\n')).toEqual([0, 480, 490, 960, 971])
 	})
 })
 
 describe('a .chart chart without chord_snap_threshold', () => {
-	it('snaps nothing', () => {
+	it('snaps nothing, at -1, at any other negative value and at 0 too', () => {
 		// At 192 ticks per beat, a note 5 ticks after the chord at 192.
 		const chart = chartFile(expertSection('0 = N 0 0', '192 = N 0 0', '197 = N 1 0'))
 		for (const parse of [parseChartFile, parseChartFileCanonicalIdentity]) {
 			expect(expertNotes(parse(chart, 'chart'), 'guitar')).toEqual([[0, green], [192, green], [197, red]])
+			for (const threshold of [-1, -2, 0]) {
+				expect(expertNotes(parse(chart, 'chart', { chord_snap_threshold: threshold }), 'guitar')).toEqual([[0, green], [192, green], [197, red]])
+			}
 		}
 	})
 })
 
 describe('the chart hash', () => {
-	it('is the same for a song.ini without chord_snap_threshold, with -1 and with 0', () => {
+	it('is the same for a song.ini without chord_snap_threshold, with any negative value and with 0', () => {
 		const withThreshold = (chord_snap_threshold: number) => getChartHash(guitarMidi, { ...defaultIniChartModifiers, chord_snap_threshold })
 		expect(withThreshold(0)).toBe(getChartHash(guitarMidi, defaultIniChartModifiers))
 		expect(withThreshold(-1)).toBe(getChartHash(guitarMidi, defaultIniChartModifiers))
+		expect(withThreshold(-2)).toBe(getChartHash(guitarMidi, defaultIniChartModifiers))
 		expect(withThreshold(2)).not.toBe(getChartHash(guitarMidi, defaultIniChartModifiers))
 	})
 })
@@ -132,8 +147,10 @@ describe('writing a .mid file of notes a .mid would snap', () => {
 		const iniOf = (files: ReturnType<typeof writeChartFolder>) => new TextDecoder().decode(files.find(file => file.fileName === 'song.ini')!.data)
 		// The song.ini's 0 is written back as it is, and so is a default that the notes don't need.
 		expect(iniOf(writeChartFolder({ parsedChart: parsed, assets: [] }))).toContain('chord_snap_threshold = 0')
-		const unset = { ...parsed, iniChartModifiers: { ...parsed.iniChartModifiers, chord_snap_threshold: -1 }, metadata: { ...parsed.metadata, chord_snap_threshold: -1 } }
-		expect(iniOf(writeChartFolder({ parsedChart: unset, assets: [] }))).toContain('chord_snap_threshold = 0')
+		for (const negative of [-1, -2]) {
+			const unset = { ...parsed, iniChartModifiers: { ...parsed.iniChartModifiers, chord_snap_threshold: negative }, metadata: { ...parsed.metadata, chord_snap_threshold: negative } }
+			expect(iniOf(writeChartFolder({ parsedChart: unset, assets: [] }))).toContain('chord_snap_threshold = 0')
+		}
 		const snappedChart = parseChartAndIni([{ fileName: 'notes.mid', data: guitarMidi }, { fileName: 'song.ini', data: encode('[song]\nname = Song\n') }]).parsedChart!
 		expect(iniOf(writeChartFolder({ parsedChart: snappedChart, assets: [] }))).not.toContain('chord_snap_threshold')
 	})

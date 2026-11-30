@@ -19,8 +19,9 @@ export function getChartHash(chartBytes: Uint8Array, iniChartModifiers: IniChart
 		] as const
 	)
 		// A chord_snap_threshold of 0 is left out too, so that a song.ini with 0 and one without the key keep the hashes
-		// scan-chart 8 gives them. Only one that writes -1 hashes differently.
-		.filter(modifier => modifier.value !== defaultMetadata[modifier.name] && !(modifier.name === 'chord_snap_threshold' && modifier.value === 0))
+		// scan-chart 8 gives them. Any negative value reads as the default, so it is left out like the key's absence;
+		// only a song.ini that writes a negative value hashes differently from scan-chart 8.
+		.filter(modifier => modifier.value !== defaultMetadata[modifier.name] && !(modifier.name === 'chord_snap_threshold' && typeof modifier.value === 'number' && modifier.value <= 0))
 		.map(modifier => ({
 			name: new TextEncoder().encode(modifier.name),
 			value: int32ToUint8Array(

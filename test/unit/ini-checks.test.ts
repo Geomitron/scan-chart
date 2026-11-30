@@ -371,9 +371,10 @@ describe('song.ini default values', () => {
 		// A .mid chart has a cutoff by default.
 		expect(await keys(['sustain_cutoff_threshold = 0', 'pro_drums = False'], mid, 'notes.mid')).toEqual([['"pro_drums = ']])
 		expect(await keys(['five_lane_drums = False'], mid, 'notes.mid')).toEqual([['"five_lane_drums = ']])
-		// A .mid chart snaps chords by default, and 0 turns that off.
+		// A .mid chart snaps chords by default, and 0 turns that off. Any negative value is the default.
 		expect(await keys(['chord_snap_threshold = 0'], mid, 'notes.mid')).toEqual([])
 		expect(await keys(['chord_snap_threshold = -01'], mid, 'notes.mid')).toEqual([['"chord_snap_threshold = ']])
+		expect(await keys(['chord_snap_threshold = -2'], mid, 'notes.mid')).toEqual([['"chord_snap_threshold = ']])
 		const fiveLane = chartFile(['[ExpertDrums]', '{', '  768 = N 5 0', '}'])
 		expect(await keys(['five_lane_drums = False'], fiveLane)).toEqual([['"five_lane_drums = ']])
 		expect(await keys(['pro_drums = True', 'five_lane_drums = False'], fiveLane)).toEqual([['"five_lane_drums = ']])
