@@ -34,14 +34,14 @@ jobs:
       - name: Build
         run: npm run build
 
-      # A 7.x release is published under the dist-tag "v7", so "latest" stays on 8.x.
+      # A 7.x release is published under the dist-tag "release-7", so "latest" stays on 8.x.
       - name: Publish when this version isn't on npm
         run: |
           version=$(node -p "require('./package.json').version")
           if npm view "scan-chart@$version" version > /dev/null 2>&1; then
             echo "scan-chart@$version is already on npm"
           else
-            npm publish --tag v7
+            npm publish --tag release-7
             git tag "v$version"
             git push origin "v$version"
           fi
