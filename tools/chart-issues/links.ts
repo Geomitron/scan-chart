@@ -22,6 +22,8 @@ const chartSections = at('instrument-sections-M00JCm3ENV')
 const chartModifiers = at('note-modifiers-GzVCwq0nKW')
 const chartPhrases = at('phrases-KTjoGUMwAq')
 const chartDrums = at('drums-PuJoIZoOlb')
+const chartSyncTrack = at('synctrack-jUIhHaRrrb')
+const btrack = at('btrack-and-trackhash-nH5r77Xho2')
 const midStructure = at('structure-eeppkE4r2l')
 const midEvents = at('events-track-c1uRoYYk8d')
 const midTracks = at('instrument-tracks-RlRKXYUIIn')
@@ -55,7 +57,7 @@ export const issueLinks: { readonly [code in IssueCode]: readonly RuleLink[] } =
 	noChart: [songFolders('the-chart')],
 	invalidChart: [songFolders('the-chart'), songFolders('invalid-forms', 'A chart file with another name, such as song.mid')],
 	badChart: [chartSyntax('invalid-forms'), midStructure('invalid-forms')],
-	badChartIdentity: [],
+	badChartIdentity: [btrack('invalid-forms', 'A chart with a number too large to hash'), chartSyncTrack('invalid-forms', 'A tempo, numerator or exponent too large')],
 	multipleChart: [songFolders('the-chart')],
 	badVideo: [songFolders('art-and-video')],
 	multipleVideo: [songFolders('art-and-video')],
@@ -114,8 +116,8 @@ export const issueLinks: { readonly [code in IssueCode]: readonly RuleLink[] } =
 	noDrumActivationLanes: [guidelines('drum-fills')],
 	emptyFlexLane: emptyPhrase,
 	difficultyForbiddenNote: [guidelines('lower-difficulties'), chartDrums('double-kicks'), midDrums('double-kicks')],
-	invalidChord: [],
-	brokenNote: [],
+	invalidChord: [guidelines('chords')],
+	brokenNote: [guidelines('notes-close-together')],
 	badSustainGap: [guidelines('sustain-gaps')],
 	babySustain: [guidelines('short-sustains')],
 	invalidLyric: eventsTrackLyrics,
