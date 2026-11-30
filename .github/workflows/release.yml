@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - release-7
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g npm@11
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # A 7.x release is published under the dist-tag "v7", so "latest" stays on 8.x.
+      - name: Publish when this version isn't on npm
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "scan-chart@$version" version > /dev/null 2>&1; then
+            echo "scan-chart@$version is already on npm"
+          else
+            npm publish --tag v7
+            git tag "v$version"
+            git push origin "v$version"
+          fi

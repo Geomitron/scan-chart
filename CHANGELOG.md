@@ -1,5 +1,11 @@
 # scan-chart
 
+## 7.0.2
+
+### Patch Changes
+
+- Remove the unused audio fingerprint code and its `stream-audio-fingerprint` dependency, whose repository was deleted, so the package installs again
+
 ## 7.0.1
 
 ### Patch Changes

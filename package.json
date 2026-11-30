@@ -1,6 +1,6 @@
 {
 	"name": "scan-chart",
-	"version": "7.0.1",
+	"version": "7.0.2",
 	"author": "Geo",
 	"license": "MIT",
 	"main": "dist/index.js",
@@ -15,7 +15,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+ssh://git@github.com/Geomitron/scan-chart.git"
+		"url": "git+https://github.com/Geomitron/scan-chart.git"
 	},
 	"bugs": {
 		"url": "https://github.com/Geomitron/scan-chart/issues"
@@ -25,14 +25,11 @@
 		"@noble/hashes": "^1.4.0",
 		"bottleneck": "^2.19.5",
 		"exifreader": "^4.23.2",
-		"fluent-ffmpeg": "^2.1.2",
 		"js-md5": "^0.8.3",
 		"lodash": "^4.17.21",
 		"midi-file": "^1.2.4",
 		"rfc4648": "^1.5.3",
-		"sanitize-filename": "^1.6.3",
-		"stream-audio-fingerprint": "git+https://github.com/Geomitron/stream-audio-fingerprint.git",
-		"workerpool": "^6.4.0"
+		"sanitize-filename": "^1.6.3"
 	},
 	"devDependencies": {
 		"@angular-eslint/builder": "^17.4.0",
@@ -42,10 +39,8 @@
 		"@angular-eslint/template-parser": "^17.4.0",
 		"@changesets/cli": "^2.26.1",
 		"@types/charset-detector": "^0.0.1",
-		"@types/fluent-ffmpeg": "^2.1.21",
 		"@types/js-md5": "^0.7.2",
 		"@types/lodash": "^4.14.194",
-		"@types/workerpool": "^6.4.0",
 		"@types/yargs": "^17.0.33",
 		"@typescript-eslint/eslint-plugin": "^7.8.0",
 		"@typescript-eslint/parser": "^7.8.0",
