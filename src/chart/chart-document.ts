@@ -12,7 +12,7 @@
  */
 
 import { writeChartFile } from './chart-writer'
-import { midiSustainCutoff, writeMidiFile } from './midi-writer'
+import { midiNeedsChordSnapOff, midiSustainCutoff, writeMidiFile } from './midi-writer'
 import type { ParsedChart } from './parse-chart-and-ini'
 import { writeIniFile } from '../ini/ini-writer'
 import type { File } from '../types'
@@ -31,7 +31,8 @@ export interface ChartDocument {
  * Output:
  *   - `notes.chart` or `notes.mid`, depending on `parsedChart.format`
  *   - `song.ini` (from `parsedChart.metadata`, with a lower `sustain_cutoff_threshold` when a `.mid`
- *     file would otherwise cut a sustain: see `midiSustainCutoff`)
+ *     file would otherwise cut a sustain, and `chord_snap_threshold = 0` when it would otherwise snap
+ *     notes into chords: see `midiSustainCutoff` and `midiNeedsChordSnapOff`)
  *   - every entry in `doc.assets` that isn't already a chart or ini file, in order
  *
  * If `doc.assets` contains its own `notes.chart` / `notes.mid` / `song.ini`
@@ -62,11 +63,18 @@ export function writeChartFolder(doc: ChartDocument): File[] {
 		})
 	}
 
-	// A .mid file reads back a sustain the overlap step left at or under the cutoff only with a lower one.
-	const cutoff = doc.parsedChart.format === 'mid' ? midiSustainCutoff(doc.parsedChart, doc.parsedChart.iniChartModifiers.sustain_cutoff_threshold) : null
+	// A .mid file reads back a sustain the overlap step left at or under the cutoff only with a lower one, and notes
+	// close after a chord only with snapping off.
+	const { format, iniChartModifiers, metadata } = doc.parsedChart
+	const cutoff = format === 'mid' ? midiSustainCutoff(doc.parsedChart, iniChartModifiers.sustain_cutoff_threshold) : null
+	const snapOff = format === 'mid' && midiNeedsChordSnapOff(doc.parsedChart, iniChartModifiers.chord_snap_threshold)
 	out.push({
 		fileName: 'song.ini',
-		data: encoder.encode(writeIniFile(cutoff?.write ? { ...doc.parsedChart.metadata, sustain_cutoff_threshold: cutoff.value } : doc.parsedChart.metadata)),
+		data: encoder.encode(writeIniFile({
+			...metadata,
+			...(cutoff?.write ? { sustain_cutoff_threshold: cutoff.value } : {}),
+			...(snapOff ? { chord_snap_threshold: 0 } : {}),
+		})),
 	})
 
 	for (const asset of doc.assets) {

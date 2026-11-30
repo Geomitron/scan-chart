@@ -13,6 +13,8 @@ import { writeMidi } from '@geomitron/midi-file'
 
 import type { Instrument } from '../../types'
 import type { ParsedChart } from '../parse-chart-and-ini'
+import { chordSnapThreshold } from '../parse-chart-file'
+import { parseRules } from '../parse-rules'
 import { midiInstrumentTrackNames } from '../midi-track-names'
 import { buildDrumTrack } from './drums'
 import { buildEventsTrack, buildTempoTrack, buildUnrecognizedTrack } from './events'
@@ -131,6 +133,24 @@ export function midiSustainCutoff(chart: ParsedChart, setCutoff: number): { valu
 		}
 	}
 	return shortest === Infinity ? { value: readCutoff, write: false } : { value: shortest - 1, write: true }
+}
+
+/**
+ * Whether a `.mid` file of `chart` reads back as it is only with `chord_snap_threshold = 0` in song.ini. With the key
+ * at its default, -1, a `.mid` file snaps a note less than `defaultMidiChordSnapThreshold` ticks after a chord on every
+ * instrument but drums, and `chart` may hold such notes apart, as a `.chart` file does.
+ */
+export function midiNeedsChordSnapOff(chart: ParsedChart, setThreshold: number): boolean {
+	return chart.trackData.some(track => {
+		const threshold = chordSnapThreshold(setThreshold, 'mid', track.instrument, parseRules.scanner.midiDefaultChordSnap)
+		let chordTick: number | null = null
+		for (const group of track.noteEventGroups) {
+			if (group.length === 0) continue
+			if (chordTick !== null && group[0].tick - chordTick < threshold) return true
+			chordTick = group[0].tick
+		}
+		return false
+	})
 }
 
 // ---------------------------------------------------------------------------

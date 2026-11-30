@@ -242,7 +242,8 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	check('end_events', () => true)
 	// .chart has no sustain cutoff unless it's set.
 	check('sustain_cutoff_threshold', value => chart?.format === 'chart' && isAtMostZero(value))
-	check('chord_snap_threshold', isAtMostZero)
+	// -1 is the default. A .mid chart snaps without the key, so there 0 or another negative turns snapping off.
+	check('chord_snap_threshold', value => parseDotnetInt(value) === -1 || (chart?.format !== 'mid' && isAtMostZero(value)))
 	check('modchart', isFalse)
 	check('explicit_lyrics', isFalse)
 	check('video_start_time', isZero)

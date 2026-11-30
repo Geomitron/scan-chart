@@ -659,9 +659,10 @@ describe('writeMidiFile round-trip: 5-fret tracks', () => {
 		chart.trackData.push(td)
 		const tapped = (track: ParsedChart['trackData'][number]) => flatNotes(track).filter(n => n.flags & noteFlags.tap).map(n => n.tick)
 		const expected = [480, 960, 961, 1440]
-		expect(tapped(findTrack(roundTrip(chart), 'guitar'))).toEqual(expected)
+		// With snapping off, since a .mid file snaps notes a tick after a chord by default.
+		expect(tapped(findTrack(roundTrip(chart, '[song]\nchord_snap_threshold = 0\n'), 'guitar'))).toEqual(expected)
 		const written = writeMidiFile(chart)
-		expect(tapped(parseChartFile(written, 'mid').trackData[0])).toEqual(expected)
+		expect(tapped(parseChartFile(written, 'mid', { chord_snap_threshold: 0 }).trackData[0])).toEqual(expected)
 		expect(tapped(parseChartFileFrozenLegacyIdentity(written, 'mid').trackData[0])).toEqual(expected)
 		// No note that isn't tapped starts on the end tick of a tap range with a length.
 		const guitar = parseMidi(written).tracks.find(track => track.some(e => e.type === 'trackName' && e.text === 'PART GUITAR'))!

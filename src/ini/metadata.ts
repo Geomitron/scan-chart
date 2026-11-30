@@ -116,7 +116,7 @@ export const defaultMetadata = {
 	eighthnote_hopo: false,
 	multiplier_note: 0,
 	sustain_cutoff_threshold: -1,
-	chord_snap_threshold: 0,
+	chord_snap_threshold: -1,
 	video_start_time: 0,
 	five_lane_drums: false,
 	pro_drums: false,

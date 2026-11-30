@@ -114,7 +114,7 @@ export function resolveChartData(
 	// Evaluate trackData first — normalizedVocalTracks is used below for phrase-level hasLyrics check.
 	const context: TrackResolutionContext = {
 		timedTempos, drumType, iniChartModifiers, resolution: rawChartData.chartTicksPerBeat, format, proDrumsGreenPair: rules.proDrumsGreenPair,
-		kickPair: rules.kickPair,
+		kickPair: rules.kickPair, midiDefaultChordSnap: rules.midiDefaultChordSnap,
 	}
 	const resolvedTracks = rawChartData.trackData.map(track => resolveOne(track, context))
 
@@ -148,6 +148,7 @@ export interface TrackResolutionContext {
 	readonly format: 'chart' | 'mid'
 	readonly proDrumsGreenPair: ParseRules['proDrumsGreenPair']
 	readonly kickPair: ParseRules['kickPair']
+	readonly midiDefaultChordSnap: ParseRules['midiDefaultChordSnap']
 }
 
 /**
@@ -170,7 +171,7 @@ export type ResolvedTrack = ReturnType<typeof resolveTrack>
 
 /** Resolves one classified track: its notes and phrases, with times in milliseconds. Consumes the track's events. */
 export function resolveTrack(track: RawChartData['trackData'][number], context: TrackResolutionContext) {
-	const { timedTempos, drumType, iniChartModifiers, resolution: tpb, format, proDrumsGreenPair, kickPair } = context
+	const { timedTempos, drumType, iniChartModifiers, resolution: tpb, format, proDrumsGreenPair, kickPair, midiDefaultChordSnap } = context
 	const trimmed = trimSustains(track.trackEvents, iniChartModifiers.sustain_cutoff_threshold, tpb, format)
 	const grouped = groupByTick(trimmed)
 	// The ticks of a pro chart where a 5-lane green note shares a tick with the green note.
@@ -178,7 +179,8 @@ export function resolveTrack(track: RawChartData['trackData'][number], context: 
 	const resolved = track.instrument === 'drums'
 		? resolveDrumModifiers(grouped, drumType!, format, proDrumsGreenPair, greenPairTicks)
 		: resolveFretModifiers(grouped, iniChartModifiers, tpb, format)
-	const snapped = snapChords(resolved, iniChartModifiers.chord_snap_threshold, track.instrument, kickPair)
+	const snapThreshold = chordSnapThreshold(iniChartModifiers.chord_snap_threshold, format, track.instrument, midiDefaultChordSnap)
+	const snapped = snapChords(resolved, snapThreshold, track.instrument, kickPair)
 	sortAndFixInvalidNoteOverlaps(snapped, kickPair)
 	return {
 		instrument: track.instrument,
@@ -1030,9 +1032,29 @@ function getFretNoteTypeFromEventType(eventType: EventType): NoteType | null {
 }
 
 /**
- * Moves each note within `chord_snap_threshold` ticks of the chord before it onto that chord. A moved drum note takes the
- * flags of the chord's note on its pad. With `kickPair` `kick`, a chord with a kick and a double kick gives a moved kick
- * the kick's flags, so the moved note joins the kick the chord keeps.
+ * The snap threshold of a `.mid` chart whose song.ini leaves `chord_snap_threshold` at its default, on every instrument
+ * but drums: a note 1 to 10 ticks after a chord joins it, as Rock Band 3 joins notes into chords.
+ */
+export const defaultMidiChordSnapThreshold = 11
+
+/**
+ * The chord snap threshold of one track, in ticks; 0 or less snaps nothing. song.ini's `chord_snap_threshold` as written,
+ * except its default, -1: `defaultMidiChordSnapThreshold` for a `.mid` track that `midiDefaultChordSnap` snaps, else 0.
+ */
+export function chordSnapThreshold(
+	chord_snap_threshold: number,
+	format: 'chart' | 'mid',
+	instrument: Instrument,
+	midiDefaultChordSnap: ParseRules['midiDefaultChordSnap'],
+): number {
+	if (chord_snap_threshold !== -1) return chord_snap_threshold
+	return format === 'mid' && instrument !== 'drums' && midiDefaultChordSnap === 'instrumentsButDrums' ? defaultMidiChordSnapThreshold : 0
+}
+
+/**
+ * Moves each note less than `chord_snap_threshold` ticks after the chord before it onto that chord. A moved drum note
+ * takes the flags of the chord's note on its pad. With `kickPair` `kick`, a chord with a kick and a double kick gives a
+ * moved kick the kick's flags, so the moved note joins the kick the chord keeps.
  */
 function snapChords(noteGroups: UntimedNoteEvent[][], chord_snap_threshold: number, instrument: Instrument, kickPair: ParseRules['kickPair']) {
 	if (chord_snap_threshold <= 0 || noteGroups.length === 0) {

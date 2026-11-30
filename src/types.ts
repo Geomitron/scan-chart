@@ -145,9 +145,9 @@ export interface ScannedChartMetadata {
 	 */
 	sustain_cutoff_threshold?: number
 	/**
-	 * Notes at or closer than this threshold (in number of ticks) will be merged into a chord.
-	 * All note and modifier ticks are set to the tick of the earliest merged note.
-	 * All note sustains are set to the length of the shortest merged note.
+	 * In ticks: a note less than this after a chord moves to the chord's tick and joins it, keeping its own sustain.
+	 * At -1, the default, a .mid chart snaps notes 1 to 10 ticks after a chord on every instrument but drums, and a
+	 * .chart chart snaps none. 0 and other negative values snap nothing.
 	 */
 	chord_snap_threshold?: number
 	/**

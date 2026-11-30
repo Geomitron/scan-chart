@@ -37,8 +37,7 @@ const integerProperties = (Object.keys(defaultMetadata) as (keyof Metadata)[]).f
 const requiredProperties: MetaStringKey[] = ['name', 'artist', 'album', 'genre', 'year', 'charter']
 /**
  * Integer keys that change how notes parse. `getChartModifierInteger` reads -1 in them as -1, not as not set, as Clone
- * Hero does. After the `hopo_frequency` clamp and the `multiplier_note` check, -1 differs from its key's default only
- * in `chord_snap_threshold`.
+ * Hero does. After the `hopo_frequency` clamp and the `multiplier_note` check, -1 reads as each key's default.
  */
 const chartModifierIntegers = ['hopo_frequency', 'multiplier_note', 'sustain_cutoff_threshold', 'chord_snap_threshold'] as const
 

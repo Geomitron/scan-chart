@@ -5,7 +5,7 @@ import { chartMixTextEvents } from './chart/disco-flip'
 import { roundBpm } from './chart/identity/btrack-20260801'
 import { canonicalChartFromParse } from './chart/identity/canonical-source'
 import { readsSolosAsStarPower } from './chart/midi-file-parser'
-import { midiSustainCutoff, midiTextForChartEventsText, writeMidiFile } from './chart/midi-writer'
+import { midiNeedsChordSnapOff, midiSustainCutoff, midiTextForChartEventsText, writeMidiFile } from './chart/midi-writer'
 import { ParsedChart, parseSongChartAndIni } from './chart/parse-chart-and-ini'
 import { calculateCompetitiveHashes } from './competitive'
 import { ChartFormat, ChartReadError } from './gameplay-chart'
@@ -46,7 +46,10 @@ export interface ConversionReport {
 	/** Content the target format can't hold, left out. */
 	readonly dropped: readonly { readonly content: string; readonly count: number }[]
 	/** song.ini settings written because the target format needs them. */
-	readonly settings: readonly { readonly key: 'multiplier_note' | 'sustain_cutoff_threshold' | 'delay' | 'preview_start_time' | 'preview_end_time'; readonly value: string }[]
+	readonly settings: readonly {
+		readonly key: 'multiplier_note' | 'sustain_cutoff_threshold' | 'chord_snap_threshold' | 'delay' | 'preview_start_time' | 'preview_end_time'
+		readonly value: string
+	}[]
 	/** Values the target can't store, written as the nearest it can because the conversion was forced. */
 	readonly forced: readonly ConversionLimit[]
 }
@@ -69,8 +72,9 @@ const slowestMidiBpm = 60_000_000 / 0xffffff
  * - **To `.mid`:** each instrument's phrases are its Expert track's (r4 Q4), and zero-length phrases stay zero-length.
  *   song.ini gets the settings `.mid` needs: `multiplier_note` when a solo would otherwise read as star power, and
  *   `sustain_cutoff_threshold` only when a sustain would otherwise be trimmed, as the largest value that keeps every
- *   sustain (r4 Q5). The `.chart` `[Song]` Offset, PreviewStart and PreviewEnd, which games read only from a `.chart`,
- *   are copied into song.ini when it doesn't set them.
+ *   sustain (r4 Q5), and `chord_snap_threshold = 0` only when the `.mid` default would snap notes the chart holds
+ *   apart. The `.chart` `[Song]` Offset, PreviewStart and PreviewEnd, which games read only from a `.chart`, are copied
+ *   into song.ini when it doesn't set them.
  * - **To `.chart`:** vocal pitches, harmonies, and MIDI-only tracks and events such as the venue are left out; lyrics
  *   and vocal phrases are kept. `[Song]` agrees with song.ini.
  *
@@ -116,6 +120,7 @@ export function convertChart(
 		if (previewEnd !== null && !isSet('preview_end_time', -1, 0)) settings.push({ key: 'preview_end_time', value: String(previewEnd) })
 		const cutoff = midiSustainCutoff(source, context.settings.sustain_cutoff_threshold)
 		if (cutoff.write) settings.push({ key: 'sustain_cutoff_threshold', value: String(cutoff.value) })
+		if (midiNeedsChordSnapOff(source, context.settings.chord_snap_threshold)) settings.push({ key: 'chord_snap_threshold', value: '0' })
 		if (soloReadsAsStarPower(source, context.settings.multiplier_note)) settings.push({ key: 'multiplier_note', value: '116' })
 		chartBytes = writeMidiFile(source, { phrasesFromExpert: true, zeroLengthPhrases: true, sustainCutoff: cutoff.value })
 	} else {

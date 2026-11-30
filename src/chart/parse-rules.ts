@@ -93,6 +93,12 @@ export interface ParseRules {
 	 * keeps it, or drops it, as `parseMidi`'s `TextDecoder` does.
 	 */
 	readonly midiTextByteOrderMark: 'kept' | 'dropped'
+	/**
+	 * How a `.mid` chart snaps chords when song.ini leaves `chord_snap_threshold` at its default, -1 or no line:
+	 * `instrumentsButDrums` snaps every instrument but drums at `defaultMidiChordSnapThreshold`, as Rock Band 3 joins
+	 * notes into chords; `off` snaps none, as Clone Hero 1.1 does.
+	 */
+	readonly midiDefaultChordSnap: 'instrumentsButDrums' | 'off'
 }
 
 const scanner: ParseRules = Object.freeze({
@@ -114,6 +120,7 @@ const scanner: ParseRules = Object.freeze({
 	midiEventsAfterEnd: 'ignored',
 	phaseShiftSysEx: 'exactly8Bytes',
 	midiTextByteOrderMark: 'kept',
+	midiDefaultChordSnap: 'instrumentsButDrums',
 })
 
 const frozenLegacy6142: ParseRules = Object.freeze({
@@ -135,6 +142,7 @@ const frozenLegacy6142: ParseRules = Object.freeze({
 	midiEventsAfterEnd: 'read',
 	phaseShiftSysEx: '7BytesOrMore',
 	midiTextByteOrderMark: 'dropped',
+	midiDefaultChordSnap: 'off',
 })
 
 const canonical20260801: ParseRules = Object.freeze({
@@ -156,6 +164,7 @@ const canonical20260801: ParseRules = Object.freeze({
 	midiEventsAfterEnd: 'ignored',
 	phaseShiftSysEx: 'exactly8Bytes',
 	midiTextByteOrderMark: 'kept',
+	midiDefaultChordSnap: 'instrumentsButDrums',
 })
 
 export const parseRules = Object.freeze({ scanner, frozenLegacy6142, canonical20260801 })
