@@ -15,15 +15,15 @@
       "type": 2
     },
     {
-      "flags": 2,
+      "flags": 1,
       "length": "0",
-      "tick": "481",
+      "tick": "480",
       "type": 3
     },
     {
-      "flags": 2,
+      "flags": 1,
       "length": "0",
-      "tick": "490",
+      "tick": "480",
       "type": 4
     },
     {
@@ -45,15 +45,15 @@
       "type": 2
     },
     {
-      "flags": 2,
+      "flags": 1,
       "length": "0",
-      "tick": "1445",
+      "tick": "1440",
       "type": 3
     },
     {
-      "flags": 2,
+      "flags": 1,
       "length": "0",
-      "tick": "1450",
+      "tick": "1440",
       "type": 4
     },
     {

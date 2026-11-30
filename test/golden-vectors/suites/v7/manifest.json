@@ -2574,24 +2574,24 @@
         "parsedSemantics": {
           "byteLength": 1301,
           "path": "artifacts/source-midi-chord-snap-negative/semantics.json",
-          "sha256": "46045e9985c9aef53694ee19976e2cac3dd2870166ee109eda3691fa22e88130"
+          "sha256": "4069c21ecaf601d6cb210eb1e324528af2f3a9a7e74d2873ca71cff154a8c09d"
         },
         "physicalBTrack": {
           "byteLength": 404,
           "path": "artifacts/source-midi-chord-snap-negative/physical.btrack",
-          "sha256": "0c0118701016d47877dd711e3eac5c891f394cd92a614a28f83da1f5c14ce208"
+          "sha256": "f67bdb5a2c2cedeb7671e9656d529262479df4b7cf30b6953ae616e2155536d6"
         },
         "projection": {
           "byteLength": 348,
           "path": "artifacts/source-midi-chord-snap-negative/projection.bin",
-          "sha256": "f2c220ca15ebf555d932f03bb5d6a45460f08d2ee5da95bb3d27ccd2013282cf"
+          "sha256": "7c2b32522392e6ffee648b025bd1f6c302aa545b8163496e26024a5836e9aadd"
         },
         "rawDigest": {
           "byteLength": 32,
           "path": "artifacts/source-midi-chord-snap-negative/digest.bin",
-          "sha256": "f74a42c4029006200741e177394880196feb86b3dcaf70d6626b189819d17b02"
+          "sha256": "1b3cb1ddbf13ddae2d67c17c9136011deee3292c450cbdfe59b8ecec7a91dce7"
         },
-        "trackHash": "78H_B2v-jn7IzWjwS3qxd5JoTzBq7DzQ99VEn2_Godk"
+        "trackHash": "lPvcxTM_XTZOQTFwvHsb0-LKzwbR9i4Kn46Ss1Ow_RQ"
       },
       "id": "source-midi-chord-snap-negative",
       "kind": "source-accepted",
@@ -2609,7 +2609,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": ".mid guitar, chord_snap_threshold -2: no note snaps."
+        "purpose": ".mid guitar, chord_snap_threshold -2, a negative value other than -1, which reads as the default: the notes 1 and 10 ticks after the chord at 480 and 5 and 10 ticks after the chord at 1440 join their chords; those 11 and 15 ticks after a chord stay apart."
       },
       "source": {
         "byteLength": 164,

@@ -3,7 +3,7 @@
 The current suite is version 7. Its `manifest.json` SHA-256 is:
 
 ```text
-c72ea77b9c0156f22f87b426b5288be542e432417a8cec9b42c47d3de3bbc990
+8477432d572e769d47cdec386db492b133bf411ac20e385559151208af7521ac
 ```
 
 Pin the scan-chart commit used for the comparison. Do not regenerate expected
@@ -114,12 +114,12 @@ category.
     toms and the longer stays.
 30. A `.mid` drums mix event or `[ENABLE_CHART_DYNAMICS]` written as a lyric
     event is read as the text event it spells.
-31. A `.mid` chart whose song.ini sets no `chord_snap_threshold`, or sets -1,
-    snaps with threshold 11 on every instrument but drums: a note 1 to 10
-    ticks after a chord joins it, measured from the chord. A drums `.mid`
-    chart and a `.chart` chart snap nothing at -1, and no chart snaps at 0 or
-    at a value below -1. A positive value snaps on every instrument, in both
-    formats.
+31. A `.mid` chart whose song.ini sets no `chord_snap_threshold`, or sets a
+    negative value, snaps with threshold 11 on every instrument but drums: a
+    note 1 to 10 ticks after a chord joins it, measured from the chord. A
+    drums `.mid` chart and a `.chart` chart snap nothing at a negative value,
+    and no chart snaps at 0. A positive value snaps on every instrument, in
+    both formats.
 
 Record `agree`, `disagree`, or `not applicable` for each rule. For a
 disagreement, identify the vector or a minimal counterexample, the first stage
@@ -131,7 +131,7 @@ that differs, and the preferred rule.
 Component: <game, validator, or library>
 Component revision: <commit or immutable build ID>
 Suite: v7
-Manifest SHA-256: c72ea77b9c0156f22f87b426b5288be542e432417a8cec9b42c47d3de3bbc990
+Manifest SHA-256: 8477432d572e769d47cdec386db492b133bf411ac20e385559151208af7521ac
 
 Alignment rules:
 1: agree | disagree | not applicable - <brief reason if needed>

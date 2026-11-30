@@ -7,9 +7,10 @@ version 2) records stable vector IDs, provenance, byte lengths, SHA-256
 checksums, raw BLAKE3 digests, TrackHashes, and SongHashes.
 
 Version 7 supersedes version 6. A `.mid` chart whose song.ini sets no
-`chord_snap_threshold`, or sets -1, now joins a note 1 to 10 ticks after a
-chord into that chord on every instrument but drums, as Rock Band 3 does. The
-suite also adds the vectors for the readings that were drafted after version 6.
+`chord_snap_threshold`, or sets a negative value, now joins a note 1 to 10 ticks
+after a chord into that chord on every instrument but drums, as Rock Band 3
+does. The suite also adds the vectors for the readings that were drafted after
+version 6.
 Versions 1 to 6 remain in the repository as immutable historical suites.
 
 Run the verifier from a clean `scan-chart` checkout:
@@ -31,11 +32,13 @@ artifacts.
 
 `chord_snap_threshold` is the number of ticks within which a note after a
 chord joins that chord: a note less than the threshold after the chord moves
-onto it. Its default is now -1. A `.mid` track on any instrument but drums
-reads -1 as 11, so a note 1 to 10 ticks after a chord joins it, and a note 11
-or more ticks after it stays apart. A `.mid` drums track and every `.chart`
-track read -1 as 0, which snaps nothing. A value of 0 or less than -1 snaps
-nothing in any format. A positive value works as before, on every instrument.
+onto it. Its default is now -1, and any negative value selects the default, as
+it does for `sustain_cutoff_threshold`. A `.mid` track on any instrument but
+drums reads a negative value as 11, so a note 1 to 10 ticks after a chord joins
+it, and a note 11 or more ticks after it stays apart. A `.mid` drums track and
+every `.chart` track read a negative value as 0, which snaps nothing. A value of
+0 snaps nothing in any format. A positive value works as before, on every
+instrument.
 
 The 10 new vectors are:
 
@@ -50,8 +53,10 @@ The 10 new vectors are:
 - **`.mid` drums at the default.** `source-midi-chord-snap-default-drums` has
   the same pattern, and no note snaps.
 - **`.mid` at 0 and -2.** `source-midi-chord-snap-zero` and
-  `source-midi-chord-snap-negative` have the guitar pattern, and no note
-  snaps.
+  `source-midi-chord-snap-negative` have the guitar pattern. At 0 no note
+  snaps. -2 is a negative value other than -1, which reads as the default, so
+  the notes snap as in `source-midi-chord-snap-default-guitar`, and the two
+  vectors have the same TrackHash.
 - **`.chart` at the default.** `source-chart-chord-snap-default` has the
   guitar pattern, and no note snaps.
 - **Song folders.** `song-ini-chord-snap-minus-one` sets
