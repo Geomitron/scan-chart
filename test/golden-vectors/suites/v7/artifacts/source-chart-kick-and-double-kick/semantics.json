@@ -1,0 +1,41 @@
+{
+  "drumFreestyle": [],
+  "flexLanes": [],
+  "notes": [
+    {
+      "flags": 0,
+      "length": "240",
+      "tick": "0",
+      "type": 13
+    },
+    {
+      "flags": 0,
+      "length": "480",
+      "tick": "960",
+      "type": 13
+    },
+    {
+      "flags": 0,
+      "length": "240",
+      "tick": "1920",
+      "type": 13
+    }
+  ],
+  "rangeShifts": [],
+  "resolution": 480,
+  "solos": [],
+  "starPower": [],
+  "tempos": [
+    {
+      "beatsPerMinute": 120,
+      "tick": "0"
+    }
+  ],
+  "timeSignatures": [
+    {
+      "denominator": 4,
+      "numerator": 4,
+      "tick": "0"
+    }
+  ]
+}

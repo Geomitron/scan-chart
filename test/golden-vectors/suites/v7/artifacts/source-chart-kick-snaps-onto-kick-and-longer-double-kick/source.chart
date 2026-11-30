@@ -1,0 +1,17 @@
+[Song]
+{
+  Resolution = 480
+}
+[SyncTrack]
+{
+  0 = B 120000
+}
+[Events]
+{
+}
+[ExpertDrums]
+{
+  0 = N 0 0
+  0 = N 32 480
+  1 = N 0 192
+}
