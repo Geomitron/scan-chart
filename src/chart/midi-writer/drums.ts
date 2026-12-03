@@ -6,6 +6,7 @@ import type { MidiEvent } from '@geomitron/midi-file'
 import { type DrumType, drumTypes } from '../../types'
 import type { NoteType } from '../types'
 import { noteFlags, noteTypes } from '../types'
+import { isHeldIntoTomMarker } from '../midi-file-parser'
 import { drumsDiffStarts } from '../midi-note-numbers'
 import type { ParsedChart } from '../parse-chart-and-ini'
 import { chartMixTextEvents, drumMixText, isChartMixText } from '../disco-flip'
@@ -112,7 +113,9 @@ export function buildDrumTrack(
 		}
 	}
 
-	const noteContext: DrumNoteContext = { chart, emittedTomMarker, flamVelocityByTick: flamMarkerVelocities(trackDataEntries, drumOffsetTable(chart.drumType)), conflictedGreenTomTicks }
+	const noteContext: DrumNoteContext = {
+		chart, emittedTomMarker, flamVelocityByTick: flamMarkerVelocities(trackDataEntries, drumOffsetTable(chart.drumType)), conflictedGreenTomTicks, cymbals: [],
+	}
 
 	for (const td of trackDataEntries) {
 		if (emitDrumNotes(events, td, noteContext)) hasAccentsOrGhosts = true
@@ -241,8 +244,36 @@ export function buildDrumTrack(
 	}
 
 	if (options.sustainCutoff !== undefined) stretchUnsustainedNotes(events, options.sustainCutoff)
+	endCymbalsBeforeTomMarkers(events, noteContext.cymbals)
 	return finalizeMidiTrack(events)
 }
+
+/**
+ * Ends each cymbal note at the start of a tom marker of its color that a scanner would otherwise give it, as a note held
+ * into the marker's start (see `midiTomMarkerLookbackTicks`), so that it stays a cymbal. The markers are every tom
+ * marker in `events`, those written for toms and those kept as written.
+ */
+function endCymbalsBeforeTomMarkers(events: readonly AbsoluteEvent[], cymbals: DrumNoteContext['cymbals']): void {
+	if (cymbals.length === 0) return
+	const markerTicks = new Map<number, number[]>()
+	for (const { tick, event } of events) {
+		if (event.type !== 'noteOn' || event.velocity === 0 || !tomMarkerNotes.has(event.noteNumber)) continue
+		const ticks = markerTicks.get(event.noteNumber)
+		if (ticks === undefined) markerTicks.set(event.noteNumber, [tick])
+		else ticks.push(tick)
+	}
+	for (const { marker, on } of cymbals) {
+		const off = on.pairOff!
+		for (const markerTick of markerTicks.get(marker) ?? []) {
+			if (!isHeldIntoTomMarker(on.tick, off.tick - on.tick, markerTick)) continue
+			off.tick = markerTick
+			// Once the note-off is on a later tick, it sorts like any other.
+			delete off.seq
+		}
+	}
+}
+
+const tomMarkerNotes: ReadonlySet<number> = new Set(Object.values(drumTomMarkerNote))
 
 /** What `emitDrumNotes` reads besides the track, the same for each of an instrument's difficulties. */
 interface DrumNoteContext {
@@ -253,6 +284,8 @@ interface DrumNoteContext {
 	readonly flamVelocityByTick: Map<number, number>
 	/** The ticks where one difficulty has a green tom and another a green cymbal. */
 	readonly conflictedGreenTomTicks: ReadonlySet<number>
+	/** The cymbal notes written in a pro chart, each with the tom marker of its color and its note-on. */
+	readonly cymbals: { readonly marker: number; readonly on: AbsoluteEvent }[]
 }
 
 /** Adds a drum difficulty's notes, markers and mix events. Returns whether it wrote an accent or a ghost. */
@@ -325,6 +358,8 @@ function emitDrumNotes(events: AbsoluteEvent[], td: ParsedTrack, context: DrumNo
 				addNoteOnOff(events, note.tick, emitLength, base - 1, velocity, true, true)
 			} else {
 				addNoteOnOff(events, note.tick, emitLength, base + offset, velocity, true, true)
+				const marker = drumTomMarkerNote[note.type]
+				if (isFourLanePro && (note.flags & noteFlags.cymbal) && marker !== undefined) context.cymbals.push({ marker, on: events[events.length - 2] })
 			}
 
 			// Tom markers only emit in fourLanePro. Skip the offset-5 fallback

@@ -99,6 +99,12 @@ export interface ParseRules {
 	 * notes into chords; `off` snaps none, as Clone Hero 1.1 does.
 	 */
 	readonly midiDefaultChordSnap: 'instrumentsButDrums' | 'off'
+	/**
+	 * Which `.mid` drum notes a tom marker covers besides those from its start: `rockBand3` also covers a note that starts
+	 * fewer than `midiTomMarkerLookbackTicks` ticks before the marker and is still held when it starts, as Rock Band 3's
+	 * `SongParser::CheckDrumCymbalMarker` reads it; `none` covers only the notes from its start, as Clone Hero 1.1 does.
+	 */
+	readonly midiTomMarkerLookback: 'rockBand3' | 'none'
 }
 
 const scanner: ParseRules = Object.freeze({
@@ -121,6 +127,7 @@ const scanner: ParseRules = Object.freeze({
 	phaseShiftSysEx: 'exactly8Bytes',
 	midiTextByteOrderMark: 'kept',
 	midiDefaultChordSnap: 'instrumentsButDrums',
+	midiTomMarkerLookback: 'rockBand3',
 })
 
 const frozenLegacy6142: ParseRules = Object.freeze({
@@ -143,6 +150,7 @@ const frozenLegacy6142: ParseRules = Object.freeze({
 	phaseShiftSysEx: '7BytesOrMore',
 	midiTextByteOrderMark: 'dropped',
 	midiDefaultChordSnap: 'off',
+	midiTomMarkerLookback: 'none',
 })
 
 const canonical20260801: ParseRules = Object.freeze({
@@ -165,6 +173,7 @@ const canonical20260801: ParseRules = Object.freeze({
 	phaseShiftSysEx: 'exactly8Bytes',
 	midiTextByteOrderMark: 'kept',
 	midiDefaultChordSnap: 'instrumentsButDrums',
+	midiTomMarkerLookback: 'rockBand3',
 })
 
 export const parseRules = Object.freeze({ scanner, frozenLegacy6142, canonical20260801 })

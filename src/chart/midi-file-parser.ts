@@ -1104,21 +1104,50 @@ const drumNoteEventTypes: EventType[] = [
 const drumModifierNotes = new Map<EventType, number>([109, 110, 111, 112].map(noteNumber => [getInstrumentEventType(noteNumber)!, noteNumber]))
 
 /**
+ * A `.mid` tom marker also covers a drum note of its color that starts fewer than this many ticks before the marker's
+ * start and is still held then, as Rock Band 3 reads it (parse rule `midiTomMarkerLookback`).
+ */
+export const midiTomMarkerLookbackTicks = 10
+
+/** The drum note each tom marker makes a tom of. */
+const tomMarkerNoteTypes = new Map<EventType, EventType>([
+	[eventTypes.yellowTomMarker, eventTypes.yellowDrum],
+	[eventTypes.blueTomMarker, eventTypes.blueDrum],
+	[eventTypes.greenTomMarker, eventTypes.fiveOrangeFourGreenDrum],
+])
+
+/**
+ * Whether a note `length` ticks long from `tick` starts fewer than `midiTomMarkerLookbackTicks` ticks before a tom
+ * marker that starts at `markerTick` and is still held then, so the marker covers it if it's of the marker's color.
+ */
+export function isHeldIntoTomMarker(tick: number, length: number, markerTick: number): boolean {
+	return tick < markerTick && markerTick - tick < midiTomMarkerLookbackTicks && tick + length > markerTick
+}
+
+/**
  * The drum modifiers of `types`, paired, that cover no drum note on a difficulty they apply to, as `appliesTo` says from
  * a modifier's start, in start order. A modifier covers the notes from its start up to its end, or its own tick when it
- * has no length.
+ * has no length, and with `lookback`, a tom marker also covers a note of its color held into its start (see
+ * `midiTomMarkerLookbackTicks`).
  */
 function uncoveredDrumModifiers(
 	eventEnds: TrackScanResult['eventEnds'],
 	types: readonly EventType[],
 	appliesTo: (start: TrackEventEnd, difficulty: Difficulty) => boolean,
+	lookback: boolean,
 ): PairedEventEnds[] {
 	const modifiers = eventEnds.all.filter(end => types.includes(end.type))
 	if (modifiers.length === 0) return []
 	const noteTicks = difficulties.map(difficulty => [difficulty, eventEnds[difficulty]
 		.filter(end => end.isStart && drumNoteEventTypes.includes(end.type)).map(end => end.tick).sort((a, b) => a - b)] as const)
+	const coversHeldNote = (start: TrackEventEnd, difficulty: Difficulty) => {
+		const noteType = tomMarkerNoteTypes.get(start.type)
+		return noteType !== undefined && pairEventEnds(eventEnds[difficulty].filter(end => end.type === noteType))
+			.some(note => isHeldIntoTomMarker(note.start.tick, note.end.tick - note.start.tick, start.tick))
+	}
 	return pairEventEnds(modifiers).filter(({ start, end }) =>
-		!noteTicks.some(([difficulty, ticks]) => appliesTo(start, difficulty) && hasTickInRange(ticks, start.tick, end.tick)))
+		!noteTicks.some(([difficulty, ticks]) => appliesTo(start, difficulty) && hasTickInRange(ticks, start.tick, end.tick))
+		&& !(lookback && difficulties.some(difficulty => appliesTo(start, difficulty) && coversHeldNote(start, difficulty))))
 }
 
 /** Whether sorted `ticks` hold one from `start` up to `end`, or `start` itself. */
@@ -1136,12 +1165,14 @@ function hasTickInRange(ticks: readonly number[], start: number, end: number): b
 /**
  * A drum track's unrecognized events, with the events of each tom marker that covers no drum note on any difficulty,
  * in track order. Such a marker changes no note and doesn't make the chart pro drums here, as in the canonical rules,
- * but Clone Hero 1.1 reads any tom marker as pro drums, so the `.mid` writer writes it back.
+ * but Clone Hero 1.1 reads any tom marker as pro drums, so the `.mid` writer writes it back. A marker that covers a note
+ * only by the lookback (see `midiTomMarkerLookbackTicks`) isn't one: the writer writes the scanner's reading, with a
+ * marker on that note's tick.
  */
 function withUncoveredTomMarkers(events: MidiEvent[], eventEnds: TrackScanResult['eventEnds'], unrecognizedEvents: MidiEvent[]): MidiEvent[] {
 	const uncovered = new Set<number>()
 	// A tom marker applies to every difficulty.
-	for (const { start, end } of uncoveredDrumModifiers(eventEnds, [eventTypes.yellowTomMarker, eventTypes.blueTomMarker, eventTypes.greenTomMarker], () => true)) {
+	for (const { start, end } of uncoveredDrumModifiers(eventEnds, [...tomMarkerNoteTypes.keys()], () => true, true)) {
 		uncovered.add(start.eventIndex).add(end.eventIndex)
 	}
 	if (uncovered.size === 0) return unrecognizedEvents
@@ -1152,7 +1183,8 @@ function withUncoveredTomMarkers(events: MidiEvent[], eventEnds: TrackScanResult
 /**
  * The tom markers and flams that cover no note, in start order with each one's note number and tick, in each drums
  * track a reader reads: the first of its instrument. A flam covers only notes of the difficulties its velocity gives
- * (parse rule `midiFlam`), as a lane covers only its own difficulties' notes.
+ * (parse rule `midiFlam`), as a lane covers only its own difficulties' notes, and a tom marker also covers a note held
+ * into its start (parse rule `midiTomMarkerLookback`).
  */
 export function midiDrumModifiersWithoutNotes(
 	tokens: MidiTokens,
@@ -1169,7 +1201,7 @@ export function midiDrumModifiersWithoutNotes(
 		const chunk = tokens.chunks[chunkIndex]
 		const scanned = chunk.kind === 'track' ? classifyMidiInstrumentTrack(midiTrackIndex(tokens, chunkIndex), midiTrackEvents(chunk)) : null
 		if (scanned === null) continue
-		const modifiers = uncoveredDrumModifiers(scanned.scan.eventEnds, [...drumModifierNotes.keys()], appliesTo)
+		const modifiers = uncoveredDrumModifiers(scanned.scan.eventEnds, [...drumModifierNotes.keys()], appliesTo, rules.midiTomMarkerLookback === 'rockBand3')
 			.map(({ start }) => ({ noteNumber: drumModifierNotes.get(start.type)!, tick: start.tick }))
 		if (modifiers.length > 0) found.push({ instrument, modifiers })
 	}
@@ -1392,6 +1424,8 @@ function getTrackEvents(trackEventEnds: { [key in Difficulty]: TrackEventEnd[] }
  * Splits these modifiers into zero-length modifier events on each unique note tick under them,
  * to mimic how .chart stores modifier events.
  * (Note: The ending tick of the modifier phrase is excluded)
+ * With the profile's `midiTomMarkerLookback`, a tom marker also covers the notes of its color held into its start (see
+ * `midiTomMarkerLookbackTicks`), on the ticks they start.
  *
  * There are more "modifiers" like this, but these are the ones that are midi-specific.
  * Code to handle the remaining modifiers is shared between the .mid and .chart parsers later.
@@ -1413,6 +1447,7 @@ function splitMidiModifierSustains(
 		: [t.kick, t.kick2x, t.redDrum, t.yellowDrum, t.blueDrum, t.fiveOrangeFourGreenDrum, t.fiveGreenDrum]
 
 	const newEvents: { [key in Difficulty]: MidiTrackEvent[] } = { expert: [], hard: [], medium: [], easy: [] }
+	const lookback = instrumentType === instrumentTypes.drums && rules.midiTomMarkerLookback === 'rockBand3'
 
 	for (const difficulty of difficulties) {
 		let hasNotes = false
@@ -1444,6 +1479,7 @@ function splitMidiModifierSustains(
 
 			if (modifierSustains.includes(event.type)) {
 				activeModifiers.push(event)
+				if (lookback) coverNotesHeldIntoTomMarker(newEvents[difficulty], event)
 				continue // Don't add modifier sustain to final result
 			}
 
@@ -1489,6 +1525,26 @@ function splitMidiModifierSustains(
 	}
 
 	return newEvents
+}
+
+/**
+ * Adds `marker`, a tom marker that starts now, on the tick of each note of its color in `events` held into its start
+ * (see `midiTomMarkerLookbackTicks`), unless one is already on that tick. `events` holds a difficulty's events read so
+ * far, in tick order; the notes on the marker's own tick come after it.
+ */
+function coverNotesHeldIntoTomMarker(events: MidiTrackEvent[], marker: MidiTrackEvent): void {
+	const noteType = tomMarkerNoteTypes.get(marker.type)
+	if (noteType === undefined) return
+	for (let index = events.length - 1; index >= 0 && marker.tick - events[index].tick < midiTomMarkerLookbackTicks; index--) {
+		const note = events[index]
+		if (note.type !== noteType || !isHeldIntoTomMarker(note.tick, note.length, marker.tick)) continue
+		let first = index
+		while (first > 0 && events[first - 1].tick === note.tick) first--
+		let last = index
+		while (last + 1 < events.length && events[last + 1].tick === note.tick) last++
+		if (events.slice(first, last + 1).some(other => other.type === marker.type)) continue
+		events.splice(index, 0, { tick: note.tick, length: 0, type: marker.type, velocity: marker.velocity, channel: marker.channel })
+	}
 }
 
 function getDrumGhostNoteType(note: EventType) {
