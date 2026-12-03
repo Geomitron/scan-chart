@@ -10,7 +10,7 @@ import { ParseRules, parseRules } from './chart/parse-rules'
 import type { RawChartData } from './chart/raw-types'
 import type { IniChartModifiers } from './chart/types'
 import { defaultMetadata } from './ini/metadata'
-import { scanIni } from './ini/scan-ini'
+import { scanIni, setsProDrums } from './ini/scan-ini'
 import { ObjectCache } from './shared/object-cache'
 import type { SongDocument } from './song-document'
 import type { SongFile } from './song-files'
@@ -44,7 +44,7 @@ export type ChartParseOutcome =
  * song.ini checks don't parse the chart again to learn them.
  */
 export interface ChartSettingFacts {
-	/** The drum type without song.ini's `pro_drums` and `five_lane_drums`, as `chartDrumType` reads it. */
+	/** The drum type the notes give, without song.ini's `pro_drums`, `five_lane_drums` and `diff_drums_real`, as `chartDrumType` reads it. */
 	readonly detectedDrumType: DrumType | null
 	/**
 	 * Whether a guitar or keys difficulty has two or more solos and no star power, so that a `multiplier_note` other than
@@ -72,7 +72,9 @@ export function songContext(song: SongDocument): SongContext {
 function createSongContext(song: SongDocument): SongContext {
 	const ini = scanIni(currentFiles(song))
 	// Clone Hero reads only song.ini, in any letter case; scanIni also reads another .ini file when there's no song.ini.
-	const settings: IniChartModifiers = ini.metadata && ini.songSection !== null ? { ...defaultMetadata, ...ini.metadata } : defaultMetadata
+	const settings: IniChartModifiers = ini.metadata && ini.songSection !== null
+		? { ...defaultMetadata, ...ini.metadata, pro_drums_set: setsProDrums(ini.songSection) }
+		: { ...defaultMetadata, pro_drums_set: false }
 	const { chart } = song
 	const chartSong = chart?.format === 'chart' ? readChartSongMetadata(chart.tokens.bytes) : {}
 	return {
@@ -113,17 +115,25 @@ function parseChart(chart: NonNullable<SongDocument['chart']>, settings: IniChar
 function parseWithFacts(source: ChartSource, settings: IniChartModifiers, rules: ParseRules): { parsed: ParsedChartFile; settingFacts: ChartSettingFacts } {
 	const modifiers = Object.assign({}, defaultMetadata, settings) as IniChartModifiers
 	const raw = classifyChartSource(source, modifiers, rules)
-	const settingFacts = chartSettingFacts(raw.trackData, modifiers)
+	const settingFacts = chartSettingFacts(raw.trackData, modifiers, source.format, rules)
 	return { parsed: resolveChartData(raw, source.format, modifiers, rules), settingFacts }
 }
 
-function chartSettingFacts(trackData: RawChartData['trackData'], settings: IniChartModifiers): ChartSettingFacts {
+function chartSettingFacts(trackData: RawChartData['trackData'], settings: IniChartModifiers, format: 'chart' | 'mid', rules: ParseRules): ChartSettingFacts {
 	return {
-		detectedDrumType: chartDrumType(trackData, { ...settings, pro_drums: false, five_lane_drums: false }),
+		detectedDrumType: chartDrumType(trackData, withoutDrumTypeKeys(settings), format, rules.midiDiffDrumsReal),
 		hasSoloStarPowerCandidate: trackData.some(track => {
 			const type = getInstrumentType(track.instrument)
 			return (type === instrumentTypes.fiveFret || type === instrumentTypes.sixFret)
 				&& readsSolosAsStarPower(track.starPowerSections.length, track.soloSections.length)
 		}),
 	}
+}
+
+/**
+ * `settings` without song.ini's `pro_drums`, `five_lane_drums` and `diff_drums_real`, for the drum type the notes give
+ * alone.
+ */
+export function withoutDrumTypeKeys(settings: IniChartModifiers): IniChartModifiers {
+	return { ...settings, pro_drums: false, pro_drums_set: false, five_lane_drums: false, diff_drums_real: -1 }
 }

@@ -23,7 +23,8 @@ export type IniMetadata = Partial<typeof defaultMetadata> & {
  *     re-parser fills them back in from `defaultMetadata`, so the
  *     round-trip is lossless and we don't bloat charts with ~20 lines of
  *     "diff_keys = -1" / "modchart = False" defaults that the source
- *     never had.
+ *     never had — except those `writtenAtDefault` names, such as a
+ *     `pro_drums = False` that keeps a `.mid` chart's drums 4-lane.
  *   - Booleans format as `True`/`False` (matching Clone Hero convention), and
  *     `preview` as `<start> <end>`.
  *   - `extraIniFields` are appended after the known fields, in insertion
@@ -32,7 +33,7 @@ export type IniMetadata = Partial<typeof defaultMetadata> & {
  *     other names, which read over it there: left out when they already read
  *     as its value, and otherwise written after them.
  */
-export function writeIniFile(metadata: IniMetadata): string {
+export function writeIniFile(metadata: IniMetadata, options: { readonly writtenAtDefault?: readonly (keyof typeof defaultMetadata)[] } = {}): string {
 	const lines: string[] = ['[song]']
 
 	const extras = Object.entries(metadata.extraIniFields ?? {})
@@ -45,7 +46,7 @@ export function writeIniFile(metadata: IniMetadata): string {
 	for (const key of keys) {
 		const value = metadata[key]
 		if (value === undefined || value === null) continue
-		if (value === defaultMetadata[key]) continue
+		if (value === defaultMetadata[key] && !options.writtenAtDefault?.includes(key)) continue
 		if (key === 'credit_album_art_designed_by' && creditAlias !== undefined) continue
 		lines.push(`${key} = ${formatIniValue(value)}`)
 	}

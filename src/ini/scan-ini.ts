@@ -363,6 +363,14 @@ export function parseDotnetInt(value: string): number | null {
  * @returns the value in `songSection` at `key`, or at its older name when `key` isn't in the file, parsed as a
  * boolean, or the default value when it isn't one or isn't there.
  */
+/**
+ * Whether `songSection` sets `pro_drums` to `True` or `False`, read as `pro_drums` is: its older name `pro_drum` counts
+ * only when `pro_drums` isn't in the file, and a value `parseBoolean` doesn't read doesn't set it.
+ */
+export function setsProDrums(songSection: { readonly [key: string]: string }): boolean {
+	return parseBoolean(writtenValue(songSection, 'pro_drums')) !== null
+}
+
 function getIniBoolean(songSection: { readonly [key: string]: string }, key: MetaBooleanKey) {
 	return parseBoolean(writtenValue(songSection, key)) ?? defaultMetadata[key]
 }

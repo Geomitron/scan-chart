@@ -5,7 +5,7 @@ import { chartMixTextEvents } from './chart/disco-flip'
 import { roundBpm } from './chart/identity/btrack-20260801'
 import { canonicalChartFromParse } from './chart/identity/canonical-source'
 import { readsSolosAsStarPower } from './chart/midi-file-parser'
-import { midiNeedsChordSnapOff, midiSustainCutoff, midiTextForChartEventsText, writeMidiFile } from './chart/midi-writer'
+import { midiNeedsChordSnapOff, midiNeedsProDrumsOff, midiSustainCutoff, midiTextForChartEventsText, writeMidiFile } from './chart/midi-writer'
 import { ParsedChart, parseSongChartAndIni } from './chart/parse-chart-and-ini'
 import { calculateCompetitiveHashes } from './competitive'
 import { ChartFormat, ChartReadError } from './gameplay-chart'
@@ -47,7 +47,7 @@ export interface ConversionReport {
 	readonly dropped: readonly { readonly content: string; readonly count: number }[]
 	/** song.ini settings written because the target format needs them. */
 	readonly settings: readonly {
-		readonly key: 'multiplier_note' | 'sustain_cutoff_threshold' | 'chord_snap_threshold' | 'delay' | 'preview_start_time' | 'preview_end_time'
+		readonly key: 'multiplier_note' | 'sustain_cutoff_threshold' | 'chord_snap_threshold' | 'pro_drums' | 'delay' | 'preview_start_time' | 'preview_end_time'
 		readonly value: string
 	}[]
 	/** Values the target can't store, written as the nearest it can because the conversion was forced. */
@@ -121,6 +121,7 @@ export function convertChart(
 		const cutoff = midiSustainCutoff(source, context.settings.sustain_cutoff_threshold)
 		if (cutoff.write) settings.push({ key: 'sustain_cutoff_threshold', value: String(cutoff.value) })
 		if (midiNeedsChordSnapOff(source, context.settings.chord_snap_threshold)) settings.push({ key: 'chord_snap_threshold', value: '0' })
+		if (midiNeedsProDrumsOff(source, context.settings)) settings.push({ key: 'pro_drums', value: 'False' })
 		if (soloReadsAsStarPower(source, context.settings.multiplier_note)) settings.push({ key: 'multiplier_note', value: '116' })
 		chartBytes = writeMidiFile(source, { phrasesFromExpert: true, zeroLengthPhrases: true, sustainCutoff: cutoff.value })
 	} else {

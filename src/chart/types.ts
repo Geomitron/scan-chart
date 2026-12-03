@@ -12,6 +12,13 @@ export interface IniChartModifiers {
 	chord_snap_threshold: number
 	five_lane_drums: boolean
 	pro_drums: boolean
+	/** The pro drums difficulty, -1 when song.ini doesn't set it. It can make a `.mid` chart's drums pro: see `midiProDrumsByDifficulty`. */
+	diff_drums_real: number
+	/**
+	 * Whether song.ini sets `pro_drums`, or its older name `pro_drum`, to a boolean, `True` or `False`; `false` when left
+	 * out. A blank value or one that isn't a boolean doesn't set it.
+	 */
+	pro_drums_set?: boolean
 }
 
 /**
@@ -28,6 +35,8 @@ export const defaultIniChartModifiers: IniChartModifiers = {
 	chord_snap_threshold: defaultMetadata.chord_snap_threshold,
 	five_lane_drums: defaultMetadata.five_lane_drums,
 	pro_drums: defaultMetadata.pro_drums,
+	diff_drums_real: defaultMetadata.diff_drums_real,
+	pro_drums_set: false,
 }
 
 /** A single note event in a chart's track. Note that more than one note event can occur at the same time. */

@@ -19,6 +19,8 @@ export const resolvedModifiers = {
 	chord_snap_threshold: defaultMetadata.chord_snap_threshold,
 	five_lane_drums: defaultMetadata.five_lane_drums,
 	pro_drums: defaultMetadata.pro_drums,
+	diff_drums_real: defaultMetadata.diff_drums_real,
+	pro_drums_set: false,
 }
 
 export interface AuthoredSourceCase {

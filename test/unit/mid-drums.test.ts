@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { analyzeChart } from 'src/analyze-chart'
+import { writeChartFolder } from 'src/chart/chart-document'
+import { parseChartAndIni } from 'src/chart/parse-chart-and-ini'
 import { parseChartFile, parseChartFileCanonicalIdentity, parseChartFileFrozenLegacyIdentity } from 'src/chart/parse-chart-file'
 import { noteFlags, noteTypes } from 'src/chart/types'
 import { convertChart } from 'src/convert-chart'
 import { resolveChart } from 'src/gameplay-chart'
+import { scanSongFolder } from 'src/scan-song-folder'
+import { songContext } from 'src/song-context'
 import { parseSongFiles } from 'src/song-document'
 import { drumTypes } from 'src/types'
 
@@ -113,5 +117,115 @@ describe('a .mid tom marker and the drum notes just before it, as Rock Band 3 re
 		])
 		const { report } = convertChart(song, 'mid')
 		expect(report.tracks.every(track => track.kept)).toBe(true)
+	})
+})
+
+describe('diff_drums_real and a .mid chart without tom markers', () => {
+	// Expert yellow and blue, and no tom marker.
+	const plain = drumsMidi(midiNote(480, 98, 0), midiNote(960, 99, 0))
+	const withTom = drumsMidi(midiNote(480, 98, 0), midiNote(480, 110, 1), midiNote(960, 99, 0))
+
+	for (const parse of [parseChartFile, parseChartFileCanonicalIdentity]) {
+		it(`reads pro drums, every pad a cymbal, when song.ini sets it and doesn't set pro_drums (${parse.name})`, () => {
+			for (const difficulty of [0, 3, 10, -2]) {
+				const parsed = parse(plain, 'mid', { diff_drums_real: difficulty })
+				expect(parsed.drumType).toBe(drumTypes.fourLanePro)
+				expect(drumNotes(parsed)).toEqual([[480, yellow, 'cymbal'], [960, blue, 'cymbal']])
+			}
+		})
+	}
+
+	it('reads 4-lane without it, or at -1', () => {
+		expect(parseChartFile(plain, 'mid').drumType).toBe(drumTypes.fourLane)
+		expect(parseChartFile(plain, 'mid', { diff_drums_real: -1 }).drumType).toBe(drumTypes.fourLane)
+	})
+
+	it('reads pro_drums when song.ini sets it: True pro, and False 4-lane', () => {
+		expect(parseChartFile(plain, 'mid', { diff_drums_real: 3, pro_drums: true, pro_drums_set: true }).drumType).toBe(drumTypes.fourLanePro)
+		expect(parseChartFile(plain, 'mid', { diff_drums_real: 3, pro_drums: false, pro_drums_set: true }).drumType).toBe(drumTypes.fourLane)
+	})
+
+	it('changes nothing with a tom marker, 5-lane notes, five_lane_drums or a .chart file', () => {
+		expect(drumNotes(parseChartFile(withTom, 'mid', { diff_drums_real: 3, pro_drums_set: true }))).toEqual([[480, yellow, 'tom'], [960, blue, 'cymbal']])
+		expect(parseChartFile(drumsMidi(midiNote(480, 101, 0)), 'mid', { diff_drums_real: 3 }).drumType).toBe(drumTypes.fiveLane)
+		expect(parseChartFile(plain, 'mid', { diff_drums_real: 3, five_lane_drums: true }).drumType).toBe(drumTypes.fiveLane)
+		const chart = chartFile(['[ExpertDrums]', '{', '  768 = N 2 0', '}'])
+		expect(parseChartFile(chart, 'chart', { diff_drums_real: 3 }).drumType).toBe(drumTypes.fourLane)
+	})
+
+	it('keeps Clone Hero 1.1\'s reading in the frozen profile: 4-lane', () => {
+		expect(parseChartFileFrozenLegacyIdentity(plain, 'mid', { diff_drums_real: 3 }).drumType).toBe(drumTypes.fourLane)
+	})
+
+	it('reads both keys from song.ini: pro_drums absent, True, False, blank, not a boolean, or by its older name', () => {
+		const drumType = (...lines: string[]) => {
+			const files = [{ fileName: 'notes.mid', data: plain }, { fileName: 'song.ini', data: encode(['[song]', 'name = Song', ...lines, ''].join('\r\n')) }]
+			return parseChartAndIni(files).parsedChart!.drumType
+		}
+		expect(drumType()).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = 4')).toBe(drumTypes.fourLanePro)
+		expect(drumType('diff_drums_real = 0')).toBe(drumTypes.fourLanePro)
+		expect(drumType('diff_drums_real = -1')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real =')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = abc')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = 4', 'pro_drums = True')).toBe(drumTypes.fourLanePro)
+		expect(drumType('diff_drums_real = 4', 'pro_drums = False')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = 4', 'pro_drums = 0')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = 4', 'pro_drums =')).toBe(drumTypes.fourLanePro)
+		expect(drumType('diff_drums_real = 4', 'pro_drums = yes')).toBe(drumTypes.fourLanePro)
+		expect(drumType('diff_drums_real = 4', 'pro_drum = False')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = 4', 'pro_drums =', 'pro_drum = False')).toBe(drumTypes.fourLanePro)
+	})
+
+	it('records whether song.ini sets pro_drums in the song\'s settings', () => {
+		const settings = (lines: string) => songContext(parseSongFiles([{ fileName: 'notes.mid', data: plain },
+			{ fileName: 'song.ini', data: encode(`[song]\r\n${lines}`) }])).settings
+		expect(settings('pro_drums = False\r\n')).toMatchObject({ pro_drums: false, pro_drums_set: true })
+		expect(settings('name = Song\r\n')).toMatchObject({ pro_drums: false, pro_drums_set: false })
+	})
+
+	describe('the song.ini checks', () => {
+		const codes = (lines: string[], chart: Uint8Array = plain) => scanSongFolder([{ fileName: 'notes.mid', data: chart },
+			{ fileName: 'song.ini', data: encode(['[song]', ...lines].join('\r\n') + '\r\n') }], { styleNotes: true })
+			.then(scanned => scanned.issues.filter(issue => issue.code === 'defaultIniValue' || issue.code === 'redundantDrumType')
+				.map(issue => [issue.code, issue.message]))
+
+		it('keep a pro_drums = False that keeps the drums 4-lane, and report one that changes nothing', async () => {
+			expect(await codes(['diff_drums_real = 3', 'pro_drums = False'])).toEqual([])
+			expect(await codes(['pro_drums = False'])).toEqual([['defaultIniValue',
+				'In "song.ini", "pro_drums = False" changes nothing: games read the song the same without it. Remove that line.']])
+			expect(await codes(['diff_drums_real = 3', 'pro_drums = False'], withTom)).toEqual([['defaultIniValue',
+				'In "song.ini", "pro_drums = False" changes nothing: games read the song the same without it. Remove that line.']])
+		})
+
+		it('don\'t call pro_drums = True redundant where only diff_drums_real would make the drums pro', async () => {
+			expect(await codes(['diff_drums_real = 3', 'pro_drums = True'])).toEqual([])
+		})
+	})
+
+	describe('writing a .mid file of 4-lane drums whose song.ini sets diff_drums_real', () => {
+		const chartSong = (ini: string) => parseSongFiles([
+			{ fileName: 'notes.chart', data: chartFile(['[ExpertDrums]', '{', '  768 = N 2 0', '  960 = N 3 0', '}']) },
+			{ fileName: 'song.ini', data: encode(`[song]\r\nname = Song\r\n${ini}`) },
+		])
+
+		it('converts with pro_drums = False, keeping the TrackHashes', () => {
+			const { song: converted, report } = convertChart(chartSong('diff_drums_real = 3\r\n'), 'mid')
+			expect(report.settings).toEqual([{ key: 'pro_drums', value: 'False' }])
+			expect(report.tracks.every(track => track.kept)).toBe(true)
+			expect(songContext(converted).chart).toMatchObject({ parsed: { drumType: drumTypes.fourLane } })
+		})
+
+		it('writes no pro_drums without diff_drums_real, or with pro_drums already set', () => {
+			expect(convertChart(chartSong(''), 'mid').report.settings).toEqual([])
+			expect(convertChart(chartSong('diff_drums_real = 3\r\npro_drums = False\r\n'), 'mid').report.settings).toEqual([])
+		})
+
+		it('writes pro_drums = False in a song folder of a .mid file', () => {
+			const folder = [{ fileName: 'notes.mid', data: plain }, { fileName: 'song.ini', data: encode('[song]\r\nname = Song\r\ndiff_drums_real = 3\r\npro_drums = False\r\n') }]
+			const written = writeChartFolder({ parsedChart: parseChartAndIni(folder).parsedChart!, assets: [] })
+			expect(new TextDecoder().decode(written.find(file => file.fileName === 'song.ini')!.data)).toContain('pro_drums = False')
+			expect(parseChartAndIni(written).parsedChart!.drumType).toBe(drumTypes.fourLane)
+		})
 	})
 })

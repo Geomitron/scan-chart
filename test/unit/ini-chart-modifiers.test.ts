@@ -103,7 +103,7 @@ describe('pro_drum and star_power_note, the older names of pro_drums and multipl
 		const songIni = (...lines: string[]) => new TextEncoder().encode(['[song]', ...lines, ''].join('\r\n'))
 		expect(frozenLegacy6142.readModifiers(songIni('pro_drum = True', 'star_power_note = 103'))).toEqual(defaultIniChartModifiers)
 		expect(frozenLegacy6142.readModifiers(songIni('pro_drums = True', 'multiplier_note = 103', 'hopo_frequency = 170', 'name = Song')))
-			.toEqual({ ...defaultIniChartModifiers, pro_drums: true, multiplier_note: 103, hopo_frequency: 170 })
+			.toEqual({ ...defaultIniChartModifiers, pro_drums: true, pro_drums_set: true, multiplier_note: 103, hopo_frequency: 170 })
 		expect(frozenLegacy6142.readModifiers(null)).toEqual(defaultIniChartModifiers)
 	})
 

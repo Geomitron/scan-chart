@@ -1,7 +1,7 @@
 import { blake3 } from '@awasm/noble'
 
 import { parseIni } from '../../ini/parse-ini'
-import { extractSongMetadata } from '../../ini/scan-ini'
+import { extractSongMetadata, setsProDrums } from '../../ini/scan-ini'
 import { Difficulty, Instrument } from '../../types'
 import { defaultIniChartModifiers, IniChartModifiers } from '../types'
 import { parseChartFileFrozenLegacyIdentity, ParsedChartFile } from '../parse-chart-file'
@@ -291,7 +291,8 @@ function readFrozenLegacyModifiers(songIni: Uint8Array | null): IniChartModifier
 		songSection = undefined
 	}
 	if (songSection === undefined) return { ...defaultIniChartModifiers }
-	const read = extractSongMetadata(Object.fromEntries(Object.entries(songSection).filter(([key]) => !olderNamesUnreadByLegacy.includes(key)))).metadata
+	const legacySection = Object.fromEntries(Object.entries(songSection).filter(([key]) => !olderNamesUnreadByLegacy.includes(key)))
+	const read = extractSongMetadata(legacySection).metadata
 	return {
 		song_length: frozenLegacySongLength(songSection.song_length),
 		hopo_frequency: read.hopo_frequency,
@@ -301,6 +302,8 @@ function readFrozenLegacyModifiers(songIni: Uint8Array | null): IniChartModifier
 		chord_snap_threshold: read.chord_snap_threshold,
 		five_lane_drums: read.five_lane_drums,
 		pro_drums: read.pro_drums,
+		diff_drums_real: read.diff_drums_real,
+		pro_drums_set: setsProDrums(legacySection),
 	}
 }
 

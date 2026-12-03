@@ -12,7 +12,7 @@
  */
 
 import { writeChartFile } from './chart-writer'
-import { midiNeedsChordSnapOff, midiSustainCutoff, writeMidiFile } from './midi-writer'
+import { midiNeedsChordSnapOff, midiNeedsProDrumsOff, midiSustainCutoff, writeMidiFile } from './midi-writer'
 import type { ParsedChart } from './parse-chart-and-ini'
 import { writeIniFile } from '../ini/ini-writer'
 import type { File } from '../types'
@@ -31,8 +31,9 @@ export interface ChartDocument {
  * Output:
  *   - `notes.chart` or `notes.mid`, depending on `parsedChart.format`
  *   - `song.ini` (from `parsedChart.metadata`, with a lower `sustain_cutoff_threshold` when a `.mid`
- *     file would otherwise cut a sustain, and `chord_snap_threshold = 0` when it would otherwise snap
- *     notes into chords: see `midiSustainCutoff` and `midiNeedsChordSnapOff`)
+ *     file would otherwise cut a sustain, `chord_snap_threshold = 0` when it would otherwise snap
+ *     notes into chords, and `pro_drums = False` when its 4-lane drums would otherwise be pro: see
+ *     `midiSustainCutoff`, `midiNeedsChordSnapOff` and `midiNeedsProDrumsOff`)
  *   - every entry in `doc.assets` that isn't already a chart or ini file, in order
  *
  * If `doc.assets` contains its own `notes.chart` / `notes.mid` / `song.ini`
@@ -63,18 +64,21 @@ export function writeChartFolder(doc: ChartDocument): File[] {
 		})
 	}
 
-	// A .mid file reads back a sustain the overlap step left at or under the cutoff only with a lower one, and notes
-	// close after a chord only with snapping off.
+	// A .mid file reads back a sustain the overlap step left at or under the cutoff only with a lower one, notes close
+	// after a chord only with snapping off, and 4-lane drums beside a diff_drums_real only with pro_drums = False, which
+	// the written song.ini otherwise leaves out.
 	const { format, iniChartModifiers, metadata } = doc.parsedChart
 	const cutoff = format === 'mid' ? midiSustainCutoff(doc.parsedChart, iniChartModifiers.sustain_cutoff_threshold) : null
 	const snapOff = format === 'mid' && midiNeedsChordSnapOff(doc.parsedChart, iniChartModifiers.chord_snap_threshold)
+	const proDrumsOff = format === 'mid' && midiNeedsProDrumsOff(doc.parsedChart, { ...iniChartModifiers, pro_drums_set: false })
 	out.push({
 		fileName: 'song.ini',
 		data: encoder.encode(writeIniFile({
 			...metadata,
 			...(cutoff?.write ? { sustain_cutoff_threshold: cutoff.value } : {}),
 			...(snapOff ? { chord_snap_threshold: 0 } : {}),
-		})),
+			...(proDrumsOff ? { pro_drums: false } : {}),
+		}, { writtenAtDefault: proDrumsOff ? ['pro_drums'] : [] })),
 	})
 
 	for (const asset of doc.assets) {

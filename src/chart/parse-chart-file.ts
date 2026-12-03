@@ -108,7 +108,7 @@ export function resolveChartData(
 	resolveOne: (track: RawChartData['trackData'][number], context: TrackResolutionContext) => ResolvedTrack = resolveTrack,
 ) {
 	const timedTempos = getTimedTempos(rawChartData.tempos, rawChartData.chartTicksPerBeat)
-	const drumType = chartDrumType(rawChartData.trackData, iniChartModifiers)
+	const drumType = chartDrumType(rawChartData.trackData, iniChartModifiers, format, rules.midiDiffDrumsReal)
 
 	const normalizedVocalTracks = normalizeVocalTracks(rawChartData.vocalTracks, timedTempos, rawChartData.chartTicksPerBeat, format)
 	// Evaluate trackData first — normalizedVocalTracks is used below for phrase-level hasLyrics check.
@@ -152,10 +152,16 @@ export interface TrackResolutionContext {
 }
 
 /**
- * The drum type of a chart's drum tracks: song.ini's setting, or else what the tracks' markers imply. `null` when the
- * chart has no drum track.
+ * The drum type of a chart's drum tracks: song.ini's setting, or else what the tracks' markers imply. A `.mid` chart
+ * that would be 4-lane is pro when `diffDrumsReal` reads song.ini's pro drums difficulty (see `midiProDrumsByDifficulty`).
+ * `null` when the chart has no drum track.
  */
-export function chartDrumType(trackData: RawChartData['trackData'], iniChartModifiers: IniChartModifiers): DrumType | null {
+export function chartDrumType(
+	trackData: RawChartData['trackData'],
+	iniChartModifiers: IniChartModifiers,
+	format: 'chart' | 'mid',
+	diffDrumsReal: ParseRules['midiDiffDrumsReal'],
+): DrumType | null {
 	const drumTracks = trackData.filter(track => track.instrument === 'drums')
 	// Both flags are invalid together but remain preserved for diagnostics and round-tripping.
 	// Five-lane takes semantic precedence, per the Clone Hero developer consensus of 2026-04-07.
@@ -164,7 +170,16 @@ export function chartDrumType(trackData: RawChartData['trackData'], iniChartModi
 		: iniChartModifiers.pro_drums ? drumTypes.fourLanePro
 		: drumTracks.find(track => track.trackEvents.find(e => isCymbalOrTomMarker(e.type))) ? drumTypes.fourLanePro
 		: drumTracks.find(track => track.trackEvents.find(e => e.type === eventTypes.fiveGreenDrum)) ? drumTypes.fiveLane
+		: format === 'mid' && diffDrumsReal === 'proDrums' && midiProDrumsByDifficulty(iniChartModifiers) ? drumTypes.fourLanePro
 		: drumTypes.fourLane
+}
+
+/**
+ * Whether song.ini makes the drums of a `.mid` chart that would otherwise be 4-lane pro: it sets `diff_drums_real`, a
+ * number other than -1, and doesn't set `pro_drums`, so an explicit `pro_drums = False` keeps the chart 4-lane.
+ */
+export function midiProDrumsByDifficulty(iniChartModifiers: Pick<IniChartModifiers, 'diff_drums_real' | 'pro_drums_set'>): boolean {
+	return iniChartModifiers.diff_drums_real !== -1 && !iniChartModifiers.pro_drums_set
 }
 
 export type ResolvedTrack = ReturnType<typeof resolveTrack>

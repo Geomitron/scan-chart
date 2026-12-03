@@ -21,7 +21,7 @@ export interface SongIniInput {
 	readonly requiredKeys: readonly string[]
 	/**
 	 * The chart's format, drum type and how far into the audio its last note ends, sustain included, in milliseconds, or
-	 * `null` when it didn't parse. `detectedDrumType` reads it without song.ini's drum flags; `solosReadAsStarPower` says whether a guitar
+	 * `null` when it didn't parse. `detectedDrumType` reads it without song.ini's drum flags and `diff_drums_real`; `solosReadAsStarPower` says whether a guitar
 	 * or keys track reads its solos as star power without `multiplier_note`; `explicitLyrics` gives the lyric phrases
 	 * that hold a strong word.
 	 */
@@ -252,8 +252,9 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	check('rating', isZero)
 	check('clean_vocals', isFalse)
 	check('tuning_offset_cents', isZero)
-	// A false drum type tag means the same as no line.
-	check('pro_drums', isFalse)
+	// A false drum type tag means the same as no line, except where pro_drums = False keeps 4-lane the .mid drums that
+	// diff_drums_real would make pro without it.
+	check('pro_drums', value => isFalse(value) && !(chart?.format === 'mid' && chart.drumType === drumTypes.fourLane && metadata.diff_drums_real !== -1))
 	check('five_lane_drums', isFalse)
 	return Object.keys(songSection).filter(key => keys.includes(key))
 }

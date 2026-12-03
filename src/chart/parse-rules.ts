@@ -105,6 +105,11 @@ export interface ParseRules {
 	 * `SongParser::CheckDrumCymbalMarker` reads it; `none` covers only the notes from its start, as Clone Hero 1.1 does.
 	 */
 	readonly midiTomMarkerLookback: 'rockBand3' | 'none'
+	/**
+	 * Whether song.ini's `diff_drums_real` makes a `.mid` chart's drums pro when they would otherwise be 4-lane, if song.ini
+	 * doesn't set `pro_drums` (see `midiProDrumsByDifficulty`): `proDrums` does; `ignored` is Clone Hero 1.1's reading.
+	 */
+	readonly midiDiffDrumsReal: 'proDrums' | 'ignored'
 }
 
 const scanner: ParseRules = Object.freeze({
@@ -128,6 +133,7 @@ const scanner: ParseRules = Object.freeze({
 	midiTextByteOrderMark: 'kept',
 	midiDefaultChordSnap: 'instrumentsButDrums',
 	midiTomMarkerLookback: 'rockBand3',
+	midiDiffDrumsReal: 'proDrums',
 })
 
 const frozenLegacy6142: ParseRules = Object.freeze({
@@ -151,6 +157,7 @@ const frozenLegacy6142: ParseRules = Object.freeze({
 	midiTextByteOrderMark: 'dropped',
 	midiDefaultChordSnap: 'off',
 	midiTomMarkerLookback: 'none',
+	midiDiffDrumsReal: 'ignored',
 })
 
 const canonical20260801: ParseRules = Object.freeze({
@@ -174,6 +181,7 @@ const canonical20260801: ParseRules = Object.freeze({
 	midiTextByteOrderMark: 'kept',
 	midiDefaultChordSnap: 'instrumentsButDrums',
 	midiTomMarkerLookback: 'rockBand3',
+	midiDiffDrumsReal: 'proDrums',
 })
 
 export const parseRules = Object.freeze({ scanner, frozenLegacy6142, canonical20260801 })

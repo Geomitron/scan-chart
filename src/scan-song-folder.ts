@@ -17,7 +17,7 @@ import { metadataStyleIssues } from './ini/metadata-style'
 import { defaultMetadata } from './ini/metadata'
 import { FolderFinding, folderIssue, Issue, MetadataFinding, metadataIssue } from './issues'
 import { songIniSpellingIssues } from './spelling-issues'
-import { SongContext, songContext } from './song-context'
+import { SongContext, songContext, withoutDrumTypeKeys } from './song-context'
 import { documentFiles, findChartData, parseSong, SongDocument, songOrigin } from './song-document'
 import { fileBytes, forEachChunk, readFileBytes, SongFile } from './song-files'
 import { SongMetadata, songMetadata } from './song-metadata'
@@ -204,7 +204,7 @@ export function songIniFindings(song: SongDocument, context: SongContext, stats:
 			lastNoteEndMs: lastNoteEndMs(chart.parsed) + (ini.metadata.delay !== 0 ? ini.metadata.delay : songMetadata(song).chartOffsetMs),
 			detectedDrumType: () => chart.settingFacts !== null
 				? chart.settingFacts.detectedDrumType
-				: parseChartSource(chart.source, { ...settings, pro_drums: false, five_lane_drums: false }, parseRules.canonical20260801).drumType,
+				: parseChartSource(chart.source, withoutDrumTypeKeys(settings), parseRules.canonical20260801).drumType,
 			solosReadAsStarPower: () => {
 				// Without a difficulty whose solos could read as star power, multiplier_note 0 parses the chart as 116 does.
 				if (chart.settingFacts !== null && settings.multiplier_note === 116 && !chart.settingFacts.hasSoloStarPowerCandidate) return false

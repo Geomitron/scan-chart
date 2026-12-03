@@ -11,9 +11,10 @@
 import type { MidiData, MidiEvent } from '@geomitron/midi-file'
 import { writeMidi } from '@geomitron/midi-file'
 
-import type { Instrument } from '../../types'
+import { drumTypes, type Instrument } from '../../types'
 import type { ParsedChart } from '../parse-chart-and-ini'
-import { chordSnapThreshold } from '../parse-chart-file'
+import { chordSnapThreshold, midiProDrumsByDifficulty } from '../parse-chart-file'
+import type { IniChartModifiers } from '../types'
 import { parseRules } from '../parse-rules'
 import { midiInstrumentTrackNames } from '../midi-track-names'
 import { buildDrumTrack } from './drums'
@@ -151,6 +152,15 @@ export function midiNeedsChordSnapOff(chart: ParsedChart, setThreshold: number):
 		}
 		return false
 	})
+}
+
+/**
+ * Whether a `.mid` file of `chart` keeps its 4-lane drums only with `pro_drums = False` in a song.ini that reads as
+ * `modifiers`: without it, a `diff_drums_real` that song.ini sets makes a `.mid` file's 4-lane drums pro (see
+ * `midiProDrumsByDifficulty`), and a `.chart` file's stay 4-lane.
+ */
+export function midiNeedsProDrumsOff(chart: ParsedChart, modifiers: Pick<IniChartModifiers, 'diff_drums_real' | 'pro_drums_set'>): boolean {
+	return chart.drumType === drumTypes.fourLane && midiProDrumsByDifficulty(modifiers)
 }
 
 // ---------------------------------------------------------------------------

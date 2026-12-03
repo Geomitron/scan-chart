@@ -128,7 +128,7 @@ function parseReusing(
 			for (const track of buildTrack(chunk, firstCodaTick, build)) trackData.push(track)
 		}
 		const { tempos, resolution } = earlier!.parsed
-		const drumType = chartDrumType(trackData, iniChartModifiers)
+		const drumType = chartDrumType(trackData, iniChartModifiers, 'mid', rules.midiDiffDrumsReal)
 		const context: TrackResolutionContext = { timedTempos: tempos, drumType, iniChartModifiers, resolution, format: 'mid', proDrumsGreenPair: rules.proDrumsGreenPair, kickPair: rules.kickPair, midiDefaultChordSnap: rules.midiDefaultChordSnap }
 		const resolvedTracks = trackData.map(track => resolveOne(track, context))
 		const parsed = { ...earlier!.parsed, drumType, trackData: resolvedTracks.filter(track => isTrackAllocated(track.noteEventGroups, 'mid', rules)) }

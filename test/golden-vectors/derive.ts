@@ -140,6 +140,8 @@ export function chartModifiers(values: IniChartModifiers): IniChartModifiers {
 		chord_snap_threshold: values.chord_snap_threshold,
 		five_lane_drums: values.five_lane_drums,
 		pro_drums: values.pro_drums,
+		diff_drums_real: values.diff_drums_real,
+		pro_drums_set: values.pro_drums_set ?? false,
 	}
 }
 

@@ -134,15 +134,18 @@ function isExpectedLegacyPipeline(value: unknown): value is ExpectedLegacyPipeli
 		/^[A-Za-z0-9_-]{43}=$/.test(value.publishedPaddedTrackHash)
 }
 
+/** Chart modifiers: suites v1 to v7 record eight, and v8 onward also `diff_drums_real` and `pro_drums_set`. */
 function isModifiers(value: unknown): value is IniChartModifiers {
-	if (!isObject(value) || !hasOnlyKeys(value, [
+	const keys = [
 		'song_length', 'hopo_frequency', 'eighthnote_hopo', 'multiplier_note',
 		'sustain_cutoff_threshold', 'chord_snap_threshold', 'five_lane_drums', 'pro_drums',
-	])) return false
+	]
+	if (!isObject(value) || !(hasOnlyKeys(value, keys) || hasOnlyKeys(value, [...keys, 'diff_drums_real', 'pro_drums_set']))) return false
+	const drumsDifficulty = !('diff_drums_real' in value) || (typeof value.diff_drums_real === 'number' && typeof value.pro_drums_set === 'boolean')
 	return typeof value.song_length === 'number' && typeof value.hopo_frequency === 'number' &&
 		typeof value.eighthnote_hopo === 'boolean' && typeof value.multiplier_note === 'number' &&
 		typeof value.sustain_cutoff_threshold === 'number' && typeof value.chord_snap_threshold === 'number' &&
-		typeof value.five_lane_drums === 'boolean' && typeof value.pro_drums === 'boolean'
+		typeof value.five_lane_drums === 'boolean' && typeof value.pro_drums === 'boolean' && drumsDifficulty
 }
 
 function isTarget(value: unknown): value is SourceAcceptedVector['target'] {
