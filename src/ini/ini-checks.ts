@@ -90,7 +90,10 @@ export function songIniIssues(input: SongIniInput): MetadataFinding[] {
 	}
 
 	const values = valueIssues(input)
-	const blank: string[] = keys.filter(key => key !== ignoredIssuesTag && isBlank(key, songSection[key]) && !input.requiredKeys.includes(key) && !values.missing.includes(key))
+	// A blank pro_drums line, by either name, keeps 4-lane the .mid drums that diff_drums_real would make pro without it.
+	const kept = keepsMidiDrumsFourLane(input.metadata, input.chart) ? ['pro_drums', 'pro_drum'] : []
+	const blank: string[] = keys.filter(key => key !== ignoredIssuesTag && isBlank(key, songSection[key]) && !input.requiredKeys.includes(key)
+		&& !values.missing.includes(key) && !kept.includes(key))
 	// Clone Hero reads a blank number as not set, and YARG as 0; a scanner reads a number's -1 or blank text as not set.
 	const blankNumbers = blank.filter(key => songSection[key] === '' && isNumberTag(key))
 	const blankStyle = blank.filter(key => !blankNumbers.includes(key))
@@ -133,6 +136,13 @@ export function standardTagOrder(keys: readonly string[]): string[] {
 	const unranked = keys.filter(key => !tagOrder.includes(key))
 	return [...ranked, ...unranked.filter(key => knownTags.has(key)), ...unranked.filter(key => !knownTags.has(key))]
 }
+
+/**
+ * Whether song.ini's `pro_drums` line, by either of its names and whatever its value, keeps 4-lane the drums of a `.mid`
+ * chart that `diff_drums_real` would make pro without it.
+ */
+const keepsMidiDrumsFourLane = (metadata: typeof defaultMetadata, chart: SongIniInput['chart']) =>
+	chart?.format === 'mid' && chart.drumType === drumTypes.fourLane && metadata.diff_drums_real >= 0
 
 /** Whether a tag's value reads as not set: blank, or -1 for a number tag. Text -1 is text, and a boolean -1 is true. */
 const isBlank = (key: string, value: string | undefined) => value === '' || (value === '-1' && isNumberTag(key))
@@ -254,7 +264,7 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	check('tuning_offset_cents', isZero)
 	// A false drum type tag means the same as no line, except where pro_drums = False keeps 4-lane the .mid drums that
 	// diff_drums_real would make pro without it.
-	check('pro_drums', value => isFalse(value) && !(chart?.format === 'mid' && chart.drumType === drumTypes.fourLane && metadata.diff_drums_real >= 0))
+	check('pro_drums', value => isFalse(value) && !keepsMidiDrumsFourLane(metadata, chart))
 	check('five_lane_drums', isFalse)
 	return Object.keys(songSection).filter(key => keys.includes(key))
 }

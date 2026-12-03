@@ -807,8 +807,8 @@ function tomMarkerLookbackCases(): AuthoredSourceCase[] {
 }
 
 /**
- * A `.mid` chart whose drums would be 4-lane, with no tom marker, is pro when song.ini sets `diff_drums_real` and doesn't
- * set `pro_drums`; a `pro_drums = False` keeps it 4-lane, and a `.chart` file and 5-lane notes are read as before.
+ * A `.mid` chart whose drums would be 4-lane, with no tom marker, is pro when song.ini sets `diff_drums_real` and has no
+ * `pro_drums` line; a `pro_drums = False` keeps it 4-lane, and a `.chart` file and 5-lane notes are read as before.
  */
 function diffDrumsRealCases(): AuthoredSourceCase[] {
 	const pads = [[0, 97], [480, 98], [960, 99], [1440, 100]] as const
@@ -817,7 +817,7 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 	return [
 		{
 			id: 'source-midi-diff-drums-real',
-			purpose: '.mid red, yellow, blue and green with no tom marker, diff_drums_real 3 and pro_drums not set: pro drums, every pad but red a cymbal.',
+			purpose: '.mid red, yellow, blue and green with no tom marker, diff_drums_real 3 and no pro_drums line: pro drums, every pad but red a cymbal.',
 			format: 'mid',
 			bytes: plain,
 			target: drums,
@@ -825,7 +825,7 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 		},
 		{
 			id: 'source-midi-diff-drums-real-minus-two',
-			purpose: 'The same .mid with diff_drums_real -2, a negative value other than -1, and pro_drums not set: 4-lane drums, every pad a tom, since every negative value means not set.',
+			purpose: 'The same .mid with diff_drums_real -2, a negative value other than -1, and no pro_drums line: 4-lane drums, every pad a tom, since every negative value means not set.',
 			format: 'mid',
 			bytes: plain,
 			target: drums,
@@ -833,7 +833,7 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 		},
 		{
 			id: 'source-midi-diff-drums-real-pro-drums-false',
-			purpose: 'The same .mid with diff_drums_real 3 and pro_drums set to False: 4-lane drums, every pad a tom.',
+			purpose: 'The same .mid with diff_drums_real 3 and pro_drums = False: 4-lane drums, every pad a tom.',
 			format: 'mid',
 			bytes: plain,
 			target: drums,
@@ -849,7 +849,7 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 		},
 		{
 			id: 'source-midi-diff-drums-real-five-lane',
-			purpose: '.mid with a 5-lane green note, 101, diff_drums_real 3 and pro_drums not set: 5-lane drums, as without diff_drums_real.',
+			purpose: '.mid with a 5-lane green note, 101, diff_drums_real 3 and no pro_drums line: 5-lane drums, as without diff_drums_real.',
 			format: 'mid',
 			bytes: midi([midiTrack('PART DRUMS', [...pads.flatMap(([tick, noteNumber]) => note(tick, noteNumber, 0)), ...note(1920, 101, 0)])]),
 			target: drums,
@@ -857,7 +857,7 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 		},
 		{
 			id: 'source-chart-diff-drums-real',
-			purpose: '.chart red, yellow, blue and green with no cymbal marker, diff_drums_real 3 and pro_drums not set: 4-lane drums, since the rule is for .mid only.',
+			purpose: '.chart red, yellow, blue and green with no cymbal marker, diff_drums_real 3 and no pro_drums line: 4-lane drums, since the rule is for .mid only.',
 			format: 'chart',
 			bytes: chart({
 				Song: ['Resolution = 480'],
@@ -1941,7 +1941,8 @@ function flamConversionCases(): AuthoredSongCase[] {
 
 /**
  * A song folder's `.mid` drums without tom markers are pro when song.ini sets `diff_drums_real`, a number of 0 or
- * above (a negative number means not set), and doesn't set `pro_drums`, by its own name or its older one, to `True` or `False`.
+ * above (a negative number means not set), and has no `pro_drums` line, by its own name or its older one, whatever its
+ * value.
  */
 function diffDrumsRealSongCases(): AuthoredSongCase[] {
 	const drums = midi([fourPadDrums()])
@@ -1964,7 +1965,7 @@ function diffDrumsRealSongCases(): AuthoredSongCase[] {
 			`.mid drums without tom markers, diff_drums_real = 4 and pro_drums = False: ${fourLane}.`,
 			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drums = False'])),
 		midiWithIni('song-ini-diff-drums-real-pro-drums-blank',
-			`.mid drums without tom markers, diff_drums_real = 4 and a blank pro_drums, which doesn't set it: ${pro}.`,
+			`.mid drums without tom markers, diff_drums_real = 4 and a blank pro_drums, a pro_drums line all the same: ${fourLane}.`,
 			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drums ='])),
 		midiWithIni('song-ini-diff-drums-real-pro-drum-false',
 			`.mid drums without tom markers, diff_drums_real = 4 and the older name pro_drum = False: ${fourLane}.`,

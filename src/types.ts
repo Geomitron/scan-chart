@@ -95,7 +95,7 @@ export interface ScannedChartMetadata {
 	diff_drums?: number
 	/**
 	 * The difficulty rating of the Phase Shift "real drums" chart. Usually an integer between 0 and 6 (inclusive). It also
-	 * makes a `.mid` chart's drums pro when they would otherwise be 4-lane and `pro_drums` isn't set.
+	 * makes a `.mid` chart's drums pro when they would otherwise be 4-lane and song.ini has no `pro_drums` line.
 	 */
 	diff_drums_real?: number
 	/** The difficulty rating of the keys chart. Usually an integer between 0 and 6 (inclusive) */

@@ -66,26 +66,25 @@ The 3 new vectors are:
 
 A `.mid` drums chart that the notes alone would make 4-lane (no tom marker that
 covers a note, no 5-lane green note, and no `five_lane_drums = True`) is pro
-drums when song.ini sets `diff_drums_real` to 0 or above and doesn't set
-`pro_drums`. The pro drums reading follows: every yellow, blue, and green note
-is a cymbal, as in any pro chart without tom markers. Every negative value, a
-blank value, and a value that isn't a number mean the key isn't set. A song.ini
-sets `pro_drums` when its value is one that Clone Hero reads as a boolean:
-`true` or `false` in any letter case, or an integer, where 0 is false. The
-older name `pro_drum` counts only when song.ini has no `pro_drums` line. A
-blank value, and text such as `yes`, don't set it. A `pro_drums` set to a false
-value, such as `False` or `0`, keeps the drums 4-lane. A tom marker, a 5-lane green note,
-`five_lane_drums = True`, and `pro_drums = True` give the drum type as before,
-and a `.chart` file ignores `diff_drums_real`.
+drums when song.ini sets `diff_drums_real` to 0 or above and has no
+`pro_drums` line. The pro drums reading follows: every yellow, blue, and green
+note is a cymbal, as in any pro chart without tom markers. Every negative value,
+a blank value, and a value that isn't a number mean the key isn't set. A line of
+`pro_drums`, or of its older name `pro_drum`, turns this rule off whatever its
+value: `pro_drums = False`, `pro_drums = 0`, a blank `pro_drums`, and
+`pro_drums = yes` all keep the drums 4-lane. A tom marker, a 5-lane green note,
+`five_lane_drums = True`, and `pro_drums = True` give the drum type as they do
+without `diff_drums_real`, and a `.chart` file ignores `diff_drums_real`.
 
 The source vectors record `diff_drums_real` and `pro_drums_set` (whether song.ini
-sets `pro_drums`) as modifiers. The 6 new source vectors are:
+has a `pro_drums` or `pro_drum` line, whatever its value) as modifiers. The 6
+new source vectors are:
 
-- `source-midi-diff-drums-real`: diff_drums_real 3, `pro_drums` not set: pro
+- `source-midi-diff-drums-real`: diff_drums_real 3 and no `pro_drums` line: pro
   drums, every pad but red a cymbal.
 - `source-midi-diff-drums-real-minus-two`: the same notes at -2: 4-lane.
-- `source-midi-diff-drums-real-pro-drums-false`: at 3 with `pro_drums` set to
-  `False`: 4-lane.
+- `source-midi-diff-drums-real-pro-drums-false`: at 3 with `pro_drums = False`:
+  4-lane.
 - `source-midi-diff-drums-real-pro-drums-true`: at 3 with `pro_drums` `True`:
   pro drums, with the TrackHash of `source-midi-diff-drums-real`.
 - `source-midi-diff-drums-real-five-lane`: a 5-lane green note (101) at 3:
@@ -99,20 +98,24 @@ The 8 new song vectors read the key from song.ini:
 - `song-ini-diff-drums-real-minus-one` and
   `song-ini-diff-drums-real-minus-two`: 4-lane, with the drums TrackHash of
   `song-ini-pro-drums-blank-over-pro-drum`.
-- `song-ini-diff-drums-real-pro-drums-false` and
-  `song-ini-diff-drums-real-pro-drum-false`: `pro_drums = False`, or the older
-  `pro_drum = False`, beside 4: 4-lane, with the same TrackHash.
-- `song-ini-diff-drums-real-pro-drums-blank`: a blank `pro_drums` doesn't set
-  the key, so the drums are pro.
+- `song-ini-diff-drums-real-pro-drums-false`,
+  `song-ini-diff-drums-real-pro-drum-false`, and
+  `song-ini-diff-drums-real-pro-drums-blank`: `pro_drums = False`, the older
+  `pro_drum = False`, or a blank `pro_drums`, beside 4: 4-lane, with the same
+  TrackHash.
 - `song-ini-diff-drums-real-chart`: a `.chart` song at 4: 4-lane.
 
 ### Recorded modifiers of the version 7 vectors
 
 The chart modifiers of every source vector, and of every song vector's
 `expected` section, now have `diff_drums_real` and `pro_drums_set` besides the
-eight of version 7. The 152 version 7 source and song vectors record -1 and
-`false`. Their artifacts, hashes, and checksums stay as they were, because no
-note in them changes. A manifest of version 7 or earlier has only the eight
+eight of version 7. The 152 version 7 source and song vectors record
+`diff_drums_real` -1. They record `pro_drums_set` `false`, except the 4 song
+vectors whose song.ini has a `pro_drums` or `pro_drum` line, which record
+`true`: `song-ini-modifiers-booleans`, `song-ini-five-lane-over-pro`,
+`song-ini-pro-drum-older-name`, and `song-ini-pro-drums-blank-over-pro-drum`.
+Their artifacts, hashes, and checksums stay as they were, because no note in
+them changes. A manifest of version 7 or earlier has only the eight
 modifiers.
 
 ## Coverage

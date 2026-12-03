@@ -3,7 +3,7 @@
 The current suite is version 8. Its `manifest.json` SHA-256 is:
 
 ```text
-fb6ff9acc92b353b9a0c5acfd481b999d1aeaa6533d2eda01937136524794381
+76b93a33ffc96c5e14bc28ac467f60e4732b83387b8302bd149b6ba563aa695a
 ```
 
 Pin the scan-chart commit used for the comparison. Do not regenerate expected
@@ -132,14 +132,14 @@ category.
     drums.
 33. A `.mid` drums chart that the notes alone would make 4-lane (no tom marker
     that covers a note, no 5-lane green note, and no `five_lane_drums = True`)
-    is pro drums when song.ini sets `diff_drums_real` to 0 or above and does
-    not set `pro_drums`, by that name or its older name `pro_drum` (the older
-    name counts only when song.ini has no `pro_drums` line). Every negative
+    is pro drums when song.ini sets `diff_drums_real` to 0 or above and has
+    no line of `pro_drums` or of its older name `pro_drum`. Every negative
     value, a blank value, and a value that is not a number mean
-    `diff_drums_real` is not set. A `pro_drums` value that Clone Hero reads as
-    a boolean, `true` or `false` in any letter case or an integer (0 is false),
-    sets it; a blank value or other text does not. A `pro_drums` set to a false
-    value keeps the drums 4-lane. A `.chart` chart ignores `diff_drums_real`.
+    `diff_drums_real` is not set. A `pro_drums` or `pro_drum` line turns this
+    rule off whatever its value: `pro_drums = False`, a blank `pro_drums`, and
+    `pro_drums = yes` keep the drums 4-lane, and `pro_drums = True` makes them
+    pro, as it does without `diff_drums_real`. A `.chart` chart ignores
+    `diff_drums_real`.
 
 Record `agree`, `disagree`, or `not applicable` for each rule. For a
 disagreement, identify the vector or a minimal counterexample, the first stage
@@ -151,7 +151,7 @@ that differs, and the preferred rule.
 Component: <game, validator, or library>
 Component revision: <commit or immutable build ID>
 Suite: v8
-Manifest SHA-256: fb6ff9acc92b353b9a0c5acfd481b999d1aeaa6533d2eda01937136524794381
+Manifest SHA-256: 76b93a33ffc96c5e14bc28ac467f60e4732b83387b8302bd149b6ba563aa695a
 
 Alignment rules:
 1: agree | disagree | not applicable - <brief reason if needed>

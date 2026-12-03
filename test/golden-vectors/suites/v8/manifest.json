@@ -2999,7 +2999,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": ".mid red, yellow, blue and green with no tom marker, diff_drums_real 3 and pro_drums not set: pro drums, every pad but red a cymbal."
+        "purpose": ".mid red, yellow, blue and green with no tom marker, diff_drums_real 3 and no pro_drums line: pro drums, every pad but red a cymbal."
       },
       "source": {
         "byteLength": 106,
@@ -3059,7 +3059,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": "The same .mid with diff_drums_real -2, a negative value other than -1, and pro_drums not set: 4-lane drums, every pad a tom, since every negative value means not set."
+        "purpose": "The same .mid with diff_drums_real -2, a negative value other than -1, and no pro_drums line: 4-lane drums, every pad a tom, since every negative value means not set."
       },
       "source": {
         "byteLength": 106,
@@ -3119,7 +3119,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": "The same .mid with diff_drums_real 3 and pro_drums set to False: 4-lane drums, every pad a tom."
+        "purpose": "The same .mid with diff_drums_real 3 and pro_drums = False: 4-lane drums, every pad a tom."
       },
       "source": {
         "byteLength": 106,
@@ -3239,7 +3239,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": ".mid with a 5-lane green note, 101, diff_drums_real 3 and pro_drums not set: 5-lane drums, as without diff_drums_real."
+        "purpose": ".mid with a 5-lane green note, 101, diff_drums_real 3 and no pro_drums line: 5-lane drums, as without diff_drums_real."
       },
       "source": {
         "byteLength": 115,
@@ -3299,7 +3299,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": ".chart red, yellow, blue and green with no cymbal marker, diff_drums_real 3 and pro_drums not set: 4-lane drums, since the rule is for .mid only."
+        "purpose": ".chart red, yellow, blue and green with no cymbal marker, diff_drums_real 3 and no pro_drums line: 4-lane drums, since the rule is for .mid only."
       },
       "source": {
         "byteLength": 177,
@@ -11190,7 +11190,7 @@
           "hopo_frequency": 0,
           "multiplier_note": 0,
           "pro_drums": false,
-          "pro_drums_set": false,
+          "pro_drums_set": true,
           "song_length": 0,
           "sustain_cutoff_threshold": -1
         },
@@ -12288,28 +12288,28 @@
             "parsedSemantics": {
               "byteLength": 682,
               "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/members/00-drums-expert/semantics.json",
-              "sha256": "0bf33fe4e0be99b4c16f640bbfe5d2aedafcd7c77bdc4f7177a643b66672d8c0"
+              "sha256": "a7daddc8dc2f1f8ecd847b37fbbbb79c89b3cc09aba929350b83de0f2fd21876"
             },
             "physicalBTrack": {
               "byteLength": 236,
               "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/members/00-drums-expert/physical.btrack",
-              "sha256": "9b47b673fb5049dc8207afbfe1c797f2043f2f5ddf34011ff4c2eb4589ecd19a"
+              "sha256": "45e4e96cd1c45e68444d743577c54e7a894c79dab53ec37e50c22f8f5d59b2f5"
             },
             "projection": {
               "byteLength": 180,
               "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/members/00-drums-expert/projection.bin",
-              "sha256": "9399597998ae2f05e42637a46b0130dff7e7f0a7358aaa3677b17f340415903a"
+              "sha256": "300546cf4e3a1905e099bcd7108b89180f5a7e9ecb896cb9d1f28751de801e70"
             },
             "rawDigest": {
               "byteLength": 32,
               "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/members/00-drums-expert/digest.bin",
-              "sha256": "23f8c531f3a83fa5d367dbbc14260cd7ccadfd986bf5295469666d952261a755"
+              "sha256": "67c039bcfb2ace7c90e91d2169cbd4ad40d0ba2f6830710f072719d1be2c6e35"
             },
             "trackDuration": {
               "durationMs": "1500",
               "lastNoteEndTick": "1440"
             },
-            "trackHash": "DZJWe1GzpnJM3huHOLa1h7qNHgmWWRaLagYL7O5IEOY"
+            "trackHash": "us0yllOYQxi8ZuvwpSlGeyRkVQ5APCcRaY72X2FQBqk"
           }
         ],
         "metadata": {
@@ -12340,19 +12340,19 @@
           "hopo_frequency": 0,
           "multiplier_note": 0,
           "pro_drums": false,
-          "pro_drums_set": false,
+          "pro_drums_set": true,
           "song_length": 0,
           "sustain_cutoff_threshold": -1
         },
         "preimage": {
           "byteLength": 166,
           "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/song/preimage.chsh",
-          "sha256": "ffca4db0641951f7be5957d656e7473ea5e32b36679fb1f3746b0c6b74fca2f4"
+          "sha256": "5d3ac74ae7de15ec9218d966e12fd21248c985542186c68f687e1e7358c68929"
         },
         "rawDigest": {
           "byteLength": 32,
           "path": "artifacts/song-ini-diff-drums-real-pro-drums-blank/song/digest.bin",
-          "sha256": "09b75d7fd96c94c569444999ebc2d3fb5c37c73963a90f018522d37d6d215928"
+          "sha256": "38f400bcb7624bc29d0b4a736687153a4d38de8ef5bbff4203757f211d5bd29d"
         },
         "selectedSource": "notes.mid",
         "songDuration": {
@@ -12360,7 +12360,7 @@
           "durationMs": "2000",
           "endTick": "1920"
         },
-        "songHash": "xzFQfzFZBIsA12XwflpZurChPrKsrhZlMk5mhYr2HL4"
+        "songHash": "zDzFTDNGRCo3Bqd0NBsoQ-j5ZEMkEQ0ERr6FrFCvKak"
       },
       "files": [
         {
@@ -12386,7 +12386,7 @@
         "author": "scan-chart migration maintainers",
         "kind": "authored-minimal",
         "license": "MIT",
-        "purpose": ".mid drums without tom markers, diff_drums_real = 4 and a blank pro_drums, which doesn't set it: the drums are pro, every pad but red a cymbal; the drums TrackHash equals song-ini-pro-drum-older-name's."
+        "purpose": ".mid drums without tom markers, diff_drums_real = 4 and a blank pro_drums, a pro_drums line all the same: the drums are 4-lane; the drums TrackHash equals song-ini-pro-drums-blank-over-pro-drum's."
       }
     },
     {

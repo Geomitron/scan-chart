@@ -10,7 +10,7 @@ import { ParseRules, parseRules } from './chart/parse-rules'
 import type { RawChartData } from './chart/raw-types'
 import type { IniChartModifiers } from './chart/types'
 import { defaultMetadata } from './ini/metadata'
-import { scanIni, setsProDrums } from './ini/scan-ini'
+import { hasProDrumsKey, scanIni } from './ini/scan-ini'
 import { ObjectCache } from './shared/object-cache'
 import type { SongDocument } from './song-document'
 import type { SongFile } from './song-files'
@@ -73,7 +73,7 @@ function createSongContext(song: SongDocument): SongContext {
 	const ini = scanIni(currentFiles(song))
 	// Clone Hero reads only song.ini, in any letter case; scanIni also reads another .ini file when there's no song.ini.
 	const settings: IniChartModifiers = ini.metadata && ini.songSection !== null
-		? { ...defaultMetadata, ...ini.metadata, pro_drums_set: setsProDrums(ini.songSection) }
+		? { ...defaultMetadata, ...ini.metadata, pro_drums_set: hasProDrumsKey(ini.songSection) }
 		: { ...defaultMetadata, pro_drums_set: false }
 	const { chart } = song
 	const chartSong = chart?.format === 'chart' ? readChartSongMetadata(chart.tokens.bytes) : {}

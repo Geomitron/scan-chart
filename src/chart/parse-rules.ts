@@ -107,7 +107,7 @@ export interface ParseRules {
 	readonly midiTomMarkerLookback: 'rockBand3' | 'none'
 	/**
 	 * Whether song.ini's `diff_drums_real` makes a `.mid` chart's drums pro when they would otherwise be 4-lane, if song.ini
-	 * doesn't set `pro_drums` (see `midiProDrumsByDifficulty`): `proDrums` does; `ignored` is Clone Hero 1.1's reading.
+	 * has no `pro_drums` line (see `midiProDrumsByDifficulty`): `proDrums` does; `ignored` is Clone Hero 1.1's reading.
 	 */
 	readonly midiDiffDrumsReal: 'proDrums' | 'ignored'
 }

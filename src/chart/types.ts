@@ -15,8 +15,8 @@ export interface IniChartModifiers {
 	/** The pro drums difficulty, -1 when song.ini doesn't set it; any negative value means not set. It can make a `.mid` chart's drums pro: see `midiProDrumsByDifficulty`. */
 	diff_drums_real: number
 	/**
-	 * Whether song.ini sets `pro_drums`, or its older name `pro_drum`, to a boolean, `True` or `False`; `false` when left
-	 * out. A blank value or one that isn't a boolean doesn't set it.
+	 * Whether song.ini has a `pro_drums` line, or one of its older name `pro_drum`, whatever its value, blank included;
+	 * `false` without one. Any such line keeps `diff_drums_real` from making a `.mid` chart's drums pro.
 	 */
 	pro_drums_set?: boolean
 }

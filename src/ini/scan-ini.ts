@@ -360,17 +360,17 @@ export function parseDotnetInt(value: string): number | null {
 }
 
 /**
+ * Whether `songSection` has a `pro_drums` line, or one of its older name `pro_drum`, whatever its value, blank
+ * included. Any such line keeps `diff_drums_real` from making a `.mid` chart's drums pro (see `midiProDrumsByDifficulty`).
+ */
+export function hasProDrumsKey(songSection: { readonly [key: string]: string }): boolean {
+	return songSection.pro_drums !== undefined || songSection.pro_drum !== undefined
+}
+
+/**
  * @returns the value in `songSection` at `key`, or at its older name when `key` isn't in the file, parsed as a
  * boolean, or the default value when it isn't one or isn't there.
  */
-/**
- * Whether `songSection` sets `pro_drums` to `True` or `False`, read as `pro_drums` is: its older name `pro_drum` counts
- * only when `pro_drums` isn't in the file, and a value `parseBoolean` doesn't read doesn't set it.
- */
-export function setsProDrums(songSection: { readonly [key: string]: string }): boolean {
-	return parseBoolean(writtenValue(songSection, 'pro_drums')) !== null
-}
-
 function getIniBoolean(songSection: { readonly [key: string]: string }, key: MetaBooleanKey) {
 	return parseBoolean(writtenValue(songSection, key)) ?? defaultMetadata[key]
 }

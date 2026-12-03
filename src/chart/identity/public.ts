@@ -1,7 +1,7 @@
 import { blake3 } from '@awasm/noble'
 
 import { parseIni } from '../../ini/parse-ini'
-import { extractSongMetadata, setsProDrums } from '../../ini/scan-ini'
+import { extractSongMetadata, hasProDrumsKey } from '../../ini/scan-ini'
 import { Difficulty, Instrument } from '../../types'
 import { defaultIniChartModifiers, IniChartModifiers } from '../types'
 import { parseChartFileFrozenLegacyIdentity, ParsedChartFile } from '../parse-chart-file'
@@ -303,7 +303,7 @@ function readFrozenLegacyModifiers(songIni: Uint8Array | null): IniChartModifier
 		five_lane_drums: read.five_lane_drums,
 		pro_drums: read.pro_drums,
 		diff_drums_real: read.diff_drums_real,
-		pro_drums_set: setsProDrums(legacySection),
+		pro_drums_set: hasProDrumsKey(legacySection),
 	}
 }
 
