@@ -824,6 +824,14 @@ function diffDrumsRealCases(): AuthoredSourceCase[] {
 			modifiers: { ...resolvedModifiers, diff_drums_real: 3 },
 		},
 		{
+			id: 'source-midi-diff-drums-real-minus-two',
+			purpose: 'The same .mid with diff_drums_real -2, a negative value other than -1, and pro_drums not set: 4-lane drums, every pad a tom, since every negative value means not set.',
+			format: 'mid',
+			bytes: plain,
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: -2 },
+		},
+		{
 			id: 'source-midi-diff-drums-real-pro-drums-false',
 			purpose: 'The same .mid with diff_drums_real 3 and pro_drums set to False: 4-lane drums, every pad a tom.',
 			format: 'mid',
@@ -1932,8 +1940,8 @@ function flamConversionCases(): AuthoredSongCase[] {
 }
 
 /**
- * A song folder's `.mid` drums without tom markers are pro when song.ini sets `diff_drums_real`, a number other than -1,
- * and doesn't set `pro_drums`, by its own name or its older one, to `True` or `False`.
+ * A song folder's `.mid` drums without tom markers are pro when song.ini sets `diff_drums_real`, a number of 0 or
+ * above (a negative number means not set), and doesn't set `pro_drums`, by its own name or its older one, to `True` or `False`.
  */
 function diffDrumsRealSongCases(): AuthoredSongCase[] {
 	const drums = midi([fourPadDrums()])
@@ -1949,6 +1957,9 @@ function diffDrumsRealSongCases(): AuthoredSongCase[] {
 		midiWithIni('song-ini-diff-drums-real-minus-one',
 			`.mid drums without tom markers and diff_drums_real = -1, which isn't set: ${fourLane}.`,
 			drums, songIni([...songIniBase, 'diff_drums_real = -1'])),
+		midiWithIni('song-ini-diff-drums-real-minus-two',
+			`.mid drums without tom markers and diff_drums_real = -2, a negative value other than -1, which isn't set either: ${fourLane}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = -2'])),
 		midiWithIni('song-ini-diff-drums-real-pro-drums-false',
 			`.mid drums without tom markers, diff_drums_real = 4 and pro_drums = False: ${fourLane}.`,
 			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drums = False'])),

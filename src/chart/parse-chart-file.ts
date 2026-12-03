@@ -176,10 +176,10 @@ export function chartDrumType(
 
 /**
  * Whether song.ini makes the drums of a `.mid` chart that would otherwise be 4-lane pro: it sets `diff_drums_real`, a
- * number other than -1, and doesn't set `pro_drums`, so an explicit `pro_drums = False` keeps the chart 4-lane.
+ * number of 0 or above (a negative number means not set), and doesn't set `pro_drums`, so an explicit `pro_drums = False` keeps the chart 4-lane.
  */
 export function midiProDrumsByDifficulty(iniChartModifiers: Pick<IniChartModifiers, 'diff_drums_real' | 'pro_drums_set'>): boolean {
-	return iniChartModifiers.diff_drums_real !== -1 && !iniChartModifiers.pro_drums_set
+	return iniChartModifiers.diff_drums_real >= 0 && !iniChartModifiers.pro_drums_set
 }
 
 export type ResolvedTrack = ReturnType<typeof resolveTrack>

@@ -254,7 +254,7 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	check('tuning_offset_cents', isZero)
 	// A false drum type tag means the same as no line, except where pro_drums = False keeps 4-lane the .mid drums that
 	// diff_drums_real would make pro without it.
-	check('pro_drums', value => isFalse(value) && !(chart?.format === 'mid' && chart.drumType === drumTypes.fourLane && metadata.diff_drums_real !== -1))
+	check('pro_drums', value => isFalse(value) && !(chart?.format === 'mid' && chart.drumType === drumTypes.fourLane && metadata.diff_drums_real >= 0))
 	check('five_lane_drums', isFalse)
 	return Object.keys(songSection).filter(key => keys.includes(key))
 }

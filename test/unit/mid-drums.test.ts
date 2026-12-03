@@ -127,7 +127,7 @@ describe('diff_drums_real and a .mid chart without tom markers', () => {
 
 	for (const parse of [parseChartFile, parseChartFileCanonicalIdentity]) {
 		it(`reads pro drums, every pad a cymbal, when song.ini sets it and doesn't set pro_drums (${parse.name})`, () => {
-			for (const difficulty of [0, 3, 10, -2]) {
+			for (const difficulty of [0, 3, 10]) {
 				const parsed = parse(plain, 'mid', { diff_drums_real: difficulty })
 				expect(parsed.drumType).toBe(drumTypes.fourLanePro)
 				expect(drumNotes(parsed)).toEqual([[480, yellow, 'cymbal'], [960, blue, 'cymbal']])
@@ -135,9 +135,9 @@ describe('diff_drums_real and a .mid chart without tom markers', () => {
 		})
 	}
 
-	it('reads 4-lane without it, or at -1', () => {
+	it('reads 4-lane without it, or at a negative value', () => {
 		expect(parseChartFile(plain, 'mid').drumType).toBe(drumTypes.fourLane)
-		expect(parseChartFile(plain, 'mid', { diff_drums_real: -1 }).drumType).toBe(drumTypes.fourLane)
+		for (const difficulty of [-1, -2, -100]) expect(parseChartFile(plain, 'mid', { diff_drums_real: difficulty }).drumType).toBe(drumTypes.fourLane)
 	})
 
 	it('reads pro_drums when song.ini sets it: True pro, and False 4-lane', () => {
@@ -166,6 +166,7 @@ describe('diff_drums_real and a .mid chart without tom markers', () => {
 		expect(drumType('diff_drums_real = 4')).toBe(drumTypes.fourLanePro)
 		expect(drumType('diff_drums_real = 0')).toBe(drumTypes.fourLanePro)
 		expect(drumType('diff_drums_real = -1')).toBe(drumTypes.fourLane)
+		expect(drumType('diff_drums_real = -2')).toBe(drumTypes.fourLane)
 		expect(drumType('diff_drums_real =')).toBe(drumTypes.fourLane)
 		expect(drumType('diff_drums_real = abc')).toBe(drumTypes.fourLane)
 		expect(drumType('diff_drums_real = 4', 'pro_drums = True')).toBe(drumTypes.fourLanePro)
