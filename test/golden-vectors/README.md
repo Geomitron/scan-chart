@@ -1,18 +1,18 @@
 # BTrack golden vectors
 
-Version 7 is the current canonical TrackHash and SongHash reference suite.
+Version 8 is the current canonical TrackHash and SongHash reference suite.
 Run it with:
 
 ```text
 npm run vectors:verify
 ```
 
-See `suites/v7/README.md` for coverage, compatibility policy, and the changes
-from version 6. Older suite directories remain immutable for audit history.
+See `suites/v8/README.md` for coverage, compatibility policy, and the changes
+from version 7. Older suite directories remain immutable for audit history.
 
 ## Drafting the next suite
 
-`cases.ts` holds the authored cases of the next suite, version 8. Like version 7,
+`cases.ts` holds the authored cases of the next suite, version 9. Like version 8,
 the latest approved suite, it covers the canonical `canonical-20260801` profile
 only and includes song vectors: a song folder in, the canonical SongHash out.
 Both use manifest schema version 2; suites v1 and v2 use schema version 1, and

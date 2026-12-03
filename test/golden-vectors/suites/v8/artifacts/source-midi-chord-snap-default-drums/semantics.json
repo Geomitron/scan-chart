@@ -1,0 +1,89 @@
+{
+  "drumFreestyle": [],
+  "flexLanes": [],
+  "notes": [
+    {
+      "flags": 0,
+      "length": "0",
+      "tick": "0",
+      "type": 13
+    },
+    {
+      "flags": 0,
+      "length": "0",
+      "tick": "480",
+      "type": 13
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "481",
+      "type": 14
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "490",
+      "type": 15
+    },
+    {
+      "flags": 0,
+      "length": "0",
+      "tick": "960",
+      "type": 13
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "971",
+      "type": 14
+    },
+    {
+      "flags": 0,
+      "length": "0",
+      "tick": "1440",
+      "type": 13
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "1445",
+      "type": 14
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "1450",
+      "type": 15
+    },
+    {
+      "flags": 16,
+      "length": "0",
+      "tick": "1455",
+      "type": 16
+    },
+    {
+      "flags": 0,
+      "length": "0",
+      "tick": "1920",
+      "type": 13
+    }
+  ],
+  "rangeShifts": [],
+  "resolution": 480,
+  "solos": [],
+  "starPower": [],
+  "tempos": [
+    {
+      "beatsPerMinute": 120,
+      "tick": "0"
+    }
+  ],
+  "timeSignatures": [
+    {
+      "denominator": 4,
+      "numerator": 4,
+      "tick": "0"
+    }
+  ]
+}
