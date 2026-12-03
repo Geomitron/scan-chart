@@ -253,6 +253,8 @@ export const sourceCases: readonly AuthoredSourceCase[] = [
 	...midiFlamVelocityCases(),
 	...kickPairCases(),
 	...defaultChordSnapCases(),
+	...tomMarkerLookbackCases(),
+	...diffDrumsRealCases(),
 	...greenPairCases(),
 	...discoCases(),
 	...syncTrackAndInstrumentCases(),
@@ -756,6 +758,107 @@ function defaultChordSnapCases(): AuthoredSourceCase[] {
 				ExpertSingle: chordSnapPattern.map(([tick, lane]) => `${tick} = N ${lane} 0`),
 			}),
 			target: { instrument: 'guitar', difficulty: 'expert' },
+		},
+	]
+}
+
+/**
+ * A `.mid` tom marker also makes a tom of a note of its color that starts fewer than 10 ticks before it and is still
+ * held when it starts, as Rock Band 3 reads it, on each difficulty by that difficulty's own note.
+ */
+function tomMarkerLookbackCases(): AuthoredSourceCase[] {
+	// At 480 ticks per beat, each marker 1 tick long. Expert: yellow 1 tick before the marker at 480 and held (tom); 9 ticks
+	// before 960, held (tom); 10 ticks before 1440, held (cymbal); 5 ticks before 1920, ending at its start (cymbal); on
+	// the marker's tick at 2400 (tom); blue 3 ticks before a blue marker at 2880 and green 3 ticks before a green marker
+	// at 3360, held (toms); blue held into a yellow marker at 3840 (cymbal). Hard: yellow 1 tick before 480, ending at its
+	// start (cymbal), and 9 ticks before 960, held (tom).
+	const expert = [[479, 98, 5, 110], [951, 98, 20, 110], [1430, 98, 20, 110], [1915, 98, 5, 110], [2400, 98, 0, 110],
+		[2877, 99, 10, 111], [3357, 100, 10, 112], [3837, 99, 10, 110]] as const
+	const markerTicks = [480, 960, 1440, 1920, 2400, 2880, 3360, 3840]
+	const bytes = midi([midiTrack('PART DRUMS', [
+		...expert.flatMap(([tick, noteNumber, length]) => note(tick, noteNumber, length)),
+		...note(479, 86, 1), ...note(951, 86, 20),
+		...expert.flatMap(([, , , marker], index) => note(markerTicks[index], marker, 1)),
+	])])
+	const purpose = 'Tom markers at 480 to 3840, each with a note of its color before it: a note 1 to 9 ticks before a marker of its color and still held when it starts is a tom; one 10 ticks before, one that ends at the marker\'s start, and one of another color are cymbals.'
+	return [
+		{
+			id: 'source-midi-tom-marker-lookback',
+			purpose: `${purpose} Expert: yellow toms at 479, 951 and 2400, cymbals at 1430 and 1915, blue and green toms at 2877 and 3357, a blue cymbal at 3837.`,
+			format: 'mid',
+			bytes,
+			target: { instrument: 'drums', difficulty: 'expert' },
+		},
+		{
+			id: 'source-midi-tom-marker-lookback-hard',
+			purpose: `${purpose} Hard, by its own notes: a yellow cymbal at 479, which ends at the marker's start, and a yellow tom at 951.`,
+			format: 'mid',
+			bytes,
+			target: { instrument: 'drums', difficulty: 'hard' },
+		},
+		{
+			id: 'source-midi-tom-marker-lookback-only',
+			purpose: 'A yellow tom marker at 480 covers only a yellow note at 477 held into it, and makes the chart pro: a yellow tom at 477 and a yellow cymbal at 960.',
+			format: 'mid',
+			bytes: midi([midiTrack('PART DRUMS', [...note(477, 98, 10), ...note(480, 110, 1), ...note(960, 98, 0)])]),
+			target: { instrument: 'drums', difficulty: 'expert' },
+		},
+	]
+}
+
+/**
+ * A `.mid` chart whose drums would be 4-lane, with no tom marker, is pro when song.ini sets `diff_drums_real` and doesn't
+ * set `pro_drums`; a `pro_drums = False` keeps it 4-lane, and a `.chart` file and 5-lane notes are read as before.
+ */
+function diffDrumsRealCases(): AuthoredSourceCase[] {
+	const pads = [[0, 97], [480, 98], [960, 99], [1440, 100]] as const
+	const plain = midi([midiTrack('PART DRUMS', pads.flatMap(([tick, noteNumber]) => note(tick, noteNumber, 0)))])
+	const drums = { instrument: 'drums', difficulty: 'expert' } as const
+	return [
+		{
+			id: 'source-midi-diff-drums-real',
+			purpose: '.mid red, yellow, blue and green with no tom marker, diff_drums_real 3 and pro_drums not set: pro drums, every pad but red a cymbal.',
+			format: 'mid',
+			bytes: plain,
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: 3 },
+		},
+		{
+			id: 'source-midi-diff-drums-real-pro-drums-false',
+			purpose: 'The same .mid with diff_drums_real 3 and pro_drums set to False: 4-lane drums, every pad a tom.',
+			format: 'mid',
+			bytes: plain,
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: 3, pro_drums_set: true },
+		},
+		{
+			id: 'source-midi-diff-drums-real-pro-drums-true',
+			purpose: 'The same .mid with diff_drums_real 3 and pro_drums True: pro drums; the TrackHash equals source-midi-diff-drums-real.',
+			format: 'mid',
+			bytes: plain,
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: 3, pro_drums: true, pro_drums_set: true },
+		},
+		{
+			id: 'source-midi-diff-drums-real-five-lane',
+			purpose: '.mid with a 5-lane green note, 101, diff_drums_real 3 and pro_drums not set: 5-lane drums, as without diff_drums_real.',
+			format: 'mid',
+			bytes: midi([midiTrack('PART DRUMS', [...pads.flatMap(([tick, noteNumber]) => note(tick, noteNumber, 0)), ...note(1920, 101, 0)])]),
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: 3 },
+		},
+		{
+			id: 'source-chart-diff-drums-real',
+			purpose: '.chart red, yellow, blue and green with no cymbal marker, diff_drums_real 3 and pro_drums not set: 4-lane drums, since the rule is for .mid only.',
+			format: 'chart',
+			bytes: chart({
+				Song: ['Resolution = 480'],
+				SyncTrack: ['0 = B 120000', '0 = TS 4'],
+				Events: [],
+				ExpertDrums: pads.map(([tick, noteNumber]) => `${tick} = N ${noteNumber - 96} 0`),
+			}),
+			target: drums,
+			modifiers: { ...resolvedModifiers, diff_drums_real: 3 },
 		},
 	]
 }
@@ -1828,10 +1931,49 @@ function flamConversionCases(): AuthoredSongCase[] {
 	]
 }
 
+/**
+ * A song folder's `.mid` drums without tom markers are pro when song.ini sets `diff_drums_real`, a number other than -1,
+ * and doesn't set `pro_drums`, by its own name or its older one, to `True` or `False`.
+ */
+function diffDrumsRealSongCases(): AuthoredSongCase[] {
+	const drums = midi([fourPadDrums()])
+	const pro = 'the drums are pro, every pad but red a cymbal; the drums TrackHash equals song-ini-pro-drum-older-name\'s'
+	const fourLane = 'the drums are 4-lane; the drums TrackHash equals song-ini-pro-drums-blank-over-pro-drum\'s'
+	return [
+		midiWithIni('song-ini-diff-drums-real',
+			`.mid drums without tom markers, diff_drums_real = 4 and no pro_drums: ${pro}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = 4'])),
+		midiWithIni('song-ini-diff-drums-real-zero',
+			`.mid drums without tom markers, diff_drums_real = 0, a difficulty, and no pro_drums: ${pro}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = 0'])),
+		midiWithIni('song-ini-diff-drums-real-minus-one',
+			`.mid drums without tom markers and diff_drums_real = -1, which isn't set: ${fourLane}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = -1'])),
+		midiWithIni('song-ini-diff-drums-real-pro-drums-false',
+			`.mid drums without tom markers, diff_drums_real = 4 and pro_drums = False: ${fourLane}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drums = False'])),
+		midiWithIni('song-ini-diff-drums-real-pro-drums-blank',
+			`.mid drums without tom markers, diff_drums_real = 4 and a blank pro_drums, which doesn't set it: ${pro}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drums ='])),
+		midiWithIni('song-ini-diff-drums-real-pro-drum-false',
+			`.mid drums without tom markers, diff_drums_real = 4 and the older name pro_drum = False: ${fourLane}.`,
+			drums, songIni([...songIniBase, 'diff_drums_real = 4', 'pro_drum = False'])),
+		{
+			id: 'song-ini-diff-drums-real-chart',
+			purpose: '.chart drums without cymbal markers, diff_drums_real = 4 and no pro_drums: the drums are 4-lane, since the rule is for .mid only.',
+			files: [
+				{ name: 'notes.chart', bytes: songChart([], { ExpertDrums: ['0 = N 1 0', '192 = N 2 0', '384 = N 3 0', '576 = N 4 0'] }) },
+				{ name: 'song.ini', bytes: songIni([...songIniBase, 'diff_drums_real = 4']) },
+			],
+		},
+	]
+}
+
 export const songCases: readonly AuthoredSongCase[] = [
 	...metadataCases(),
 	...membershipCases(),
 	...modifierCases(),
+	...diffDrumsRealSongCases(),
 	...durationCases(),
 	...tempoRoundingCases(),
 	...flamConversionCases(),
