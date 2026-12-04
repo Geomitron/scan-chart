@@ -127,16 +127,20 @@ function spellLine(text: string, section: ChartEventSection): { spelling: ChartL
 	let value: string
 	if (type === 'E' && section === 'events') {
 		if (rest === '') return { spelling: unreadable }
-		if (!rest.startsWith('"')) {
+		// Clone Hero reads the text between the line's first and last quotation marks, and nothing outside them, so
+		// `E "section Intro" x` is the section Intro (ChartReader.Events.cs:81-101).
+		const open = rest.indexOf('"')
+		const close = rest.lastIndexOf('"')
+		if (close > open) {
+			// A carriage return before the closing quote, which Clone Hero trims away (it trims the text).
+			const inner = withoutEndReturns(rest.slice(open + 1, close))
+			if (inner.includes('\r')) return { spelling: asWritten }
+			value = `E "${inner}"`
+		} else if (open !== 0) {
 			// Unquoted, which Clone Hero refuses: it looks for an opening quote. YARG reads the text.
 			const unquoted = rest.endsWith('"') ? rest.slice(0, -1) : rest
 			if (unquoted === '' || /[\r"]/.test(unquoted)) return { spelling: unreadable }
 			value = `E "${unquoted}"`
-		} else if (rest.length >= 2 && rest.endsWith('"')) {
-			// A carriage return before the closing quote, which Clone Hero trims away (it trims the text).
-			const inner = withoutEndReturns(rest.slice(1, -1))
-			if (inner.includes('\r')) return { spelling: asWritten }
-			value = `E "${inner}"`
 		} else {
 			// No closing quote. Clone Hero reads an empty event: its search for the closing quote gives 0 when there's
 			// none (ChartReader.Events.cs:93). Unless the text runs onto the next line, it's read as Clone Hero reads it.

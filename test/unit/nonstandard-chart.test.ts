@@ -41,6 +41,22 @@ describe('reading a nonstandard .chart line', () => {
 		expect(respelled('768 = E "section Ocean breeze\r"', 'events')).toBe('768 = E "section Ocean breeze"')
 	})
 
+	it('reads the text between the first and the last quotation mark of an [Events] line, as Clone Hero does', () => {
+		const respelled = (text: string) => {
+			const spelling = chartLineSpelling(text, 'events')
+			return spelling?.kind === 'respelled' ? spelling.line : spelling
+		}
+		expect(respelled('0 = E "section Intro" x')).toBe('0 = E "section Intro"')
+		expect(respelled('0 = E "lyric Saa" "x"')).toBeNull()
+		expect(respelled('0 = E x "section Intro" y')).toBe('0 = E "section Intro"')
+		expect(respelled('0 = E section "Intro"')).toBe('0 = E "Intro"')
+		expect(respelled('0 = E "" x')).toBe('0 = E ""')
+		// One quotation mark opens no text: such a line is read as before.
+		expect(respelled('0 = E "section Intro')).toEqual({ kind: 'asWritten' })
+		expect(respelled('0 = E section Intro"')).toBe('0 = E "section Intro"')
+		expect(respelled('0 = E section "Intro')).toEqual({ kind: 'unreadable' })
+	})
+
 	it('gives null for a standard line', () => {
 		for (const [text, section] of [['0 = N 1 0', 'track'], ['0 = E solo', 'track'], ['0 = X 1 2', 'track'], ['0 = TS 4 2', 'sync'], ['0 = A 500000', 'sync'],
 			['0 = E "section Intro"', 'events']] as const) {
@@ -102,6 +118,25 @@ describe('parsing a nonstandard .chart file', () => {
 		const read = (document: ReturnType<typeof song>) => JSON.parse(JSON.stringify(resolveChart(document)))
 		expect(read(nonstandard)).toEqual(read(standard))
 		expect(resolveChart(nonstandard).sections.map(section => section.name)).toEqual(['Intro'])
+	})
+
+	it('reads text after the closing quotation mark of an [Events] line as Clone Hero does: every event kind as without it', () => {
+		const events = [
+			'0 = E "section Intro"', '96 = E "lyric Saa"', '120 = E "phrase_start"', '144 = E "phrase_end"', '300 = E "coda"', '600 = E "end"', '700 = E "text"',
+		]
+		const track = ['0 = N 0 0', '96 = N 1 0', '320 = N 2 0']
+		const standardChart = song([...head, ['Events', events], ['ExpertSingle', track]])
+		const trailing = song([...head, ['Events', events.map(line => `${line} x`)], ['ExpertSingle', track]])
+		const leading = song([...head, ['Events', events.map(line => line.replace('E ', 'E y '))], ['ExpertSingle', track]])
+		for (const document of [trailing, leading]) {
+			const read = (parsed: ReturnType<typeof song>) => JSON.parse(JSON.stringify(resolveChart(parsed)))
+			expect(read(document)).toEqual(read(standardChart))
+			expect(calculateCompetitiveHashes(document)).toEqual(calculateCompetitiveHashes(standardChart))
+		}
+		const chart = resolveChart(trailing)
+		expect(chart.sections.map(section => section.name)).toEqual(['Intro'])
+		expect(authoredSongEvents(trailing.chart as Extract<NonNullable<typeof trailing.chart>, { format: 'chart' }>).textEvents?.map(event => [event.tick, event.text]))
+			.toEqual(events.map(line => [Number(line.split(' ')[0]), /"(.*)"/.exec(line)![1]]))
 	})
 
 	it('keeps the frozen legacy reading: a nonstandard line is skipped there', () => {
@@ -193,6 +228,15 @@ describe('the issues of a nonstandard .chart file', () => {
 		])
 	})
 
+	it('report text after the closing quotation mark of an [Events] line as a line scan-chart respells, and saving writes it without that text', () => {
+		const document = song([...head, ['Events', ['0 = E "section Intro" x']], ['ExpertSingle', ['0 = N 0 0']]])
+		const issues = analyzeChart(resolveChart(document)).issues.filter(issue => /nonstandard|unreadable/.test(issue.code)).map(({ code, message }) => ({ code, message }))
+		expect(issues).toEqual([{
+			code: 'nonstandardChartLine',
+			message: 'The line "0 = E "section Intro" x" isn\'t written the standard way. scan-chart reads it as "0 = E "section Intro"", and saving an edit writes it that way.',
+		}])
+	})
+
 	it('aren\'t reported for a standard file', () => {
 		const document = song([...head, ['Events', ['0 = E "section Intro"']], ['ExpertSingle', ['0 = N 0 0', '0 = A 1', '192 = E solo']]])
 		expect(analyzeChart(resolveChart(document)).issues.map(issue => issue.code)).not.toEqual(expect.arrayContaining(['nonstandardChartLine']))
@@ -225,6 +269,12 @@ describe('saving a nonstandard .chart file', () => {
 			'lineSpelling:SyncTrack', 'lineSpelling:Song', 'unreadableLines:Song', 'lineSpelling:Events', 'lineSpelling:ExpertSingle',
 			'unreadableLines:ExpertSingle', 'sectionOrder:null',
 		])
+	})
+
+	it('writes an [Events] line with text outside its quotation marks as the text between them', () => {
+		const result = normalized(chartText([...head, ['Events', ['0 = E "section Intro" x', '96 = E y "lyric Saa"']], ['ExpertSingle', ['0 = N 0 0']]]))
+		expect(result.text).toBe(chartText([...head, ['Events', ['0 = E "section Intro"', '96 = E "lyric Saa"']], ['ExpertSingle', ['0 = N 0 0']]]))
+		expect(result.kinds).toEqual(['lineSpelling:Events'])
 	})
 
 	it('adds a Resolution to a [Song] without one, and gives what\'s left of a cut-off line before } a line of its own, then removes it', () => {
