@@ -81,7 +81,10 @@ export function scanIni(files: readonly SongFile[], options: { readonly removeSt
 
 /**
  * @returns the .ini file data in this chart, or `null` if one wasn't found. Prefers "song.ini", then that name in
- * another letter case, then the last other .ini file.
+ * another letter case, then the last other .ini file. A folder with both "song.ini" and another letter case (which
+ * only a case-sensitive file system allows) reads "song.ini", as Clone Hero does, and isn't a bad song: the other file
+ * is only reported. Among several other letter cases, the name that sorts first by UTF-16 code units is read ("SONG.INI"
+ * before "Song.ini"), whatever order the files come in; Clone Hero reads the first its file system lists.
  */
 export function findIniData(files: readonly SongFile[]): {
 	iniFile: SongFile | null
@@ -100,7 +103,7 @@ export function findIniData(files: readonly SongFile[]): {
 		if (hasIniExtension(file.fileName)) {
 			iniCount++
 			lastIni = file
-			if (file.fileName.toLowerCase() === 'song.ini') songIni = file
+			if (file.fileName.toLowerCase() === 'song.ini' && (songIni === null || file.fileName < songIni.fileName)) songIni = file
 			if (!hasIniName(file.fileName)) {
 				folderIssues.push({ folderIssue: 'invalidIni', description: `"${file.fileName}" is not named "song.ini".`, file: file.fileName })
 			} else {
