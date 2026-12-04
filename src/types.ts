@@ -355,7 +355,7 @@ export type MetadataIssueType =
 	| 'iniLayout' // "song.ini" has a line before "[song]", a second "[song]" section, another section, or a comment that doesn't start with ";"
 	| 'iniTagOrder' // The tags of "song.ini" aren't in the standard order; only with ScanOptions.styleNotes
 	| 'blankIniValue' // A "song.ini" number is -1, or a text value is blank; only with ScanOptions.styleNotes
-	| 'blankIniNumber' // A "song.ini" number is blank, which Clone Hero reads as not set and YARG as 0
+	| 'blankIniNumber' // A "song.ini" number is blank, which Clone Hero and YARG read as not set
 	| 'quotedIniValue' // A "song.ini" value is in quotes
 	| 'unknownIniTag' // "song.ini" has a tag no game reads
 	| 'missingSongLength' // "song.ini" doesn't set song_length

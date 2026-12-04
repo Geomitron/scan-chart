@@ -118,10 +118,10 @@ describe('song.ini tags', () => {
 			{ fileName: 'song.ini', data: encode('[song]\r\nname = Song\r\ndiff_bass =\r\ntrack =\r\nicon =\r\ndiff_drums = -1\r\n') }])
 		expect(scanned.issues.filter(issue => issue.code.startsWith('blankIni')).map(issue => [issue.code, issue.severity, issue.message])).toEqual([[
 			'blankIniNumber', 'warning',
-			'In "song.ini", "diff_bass" and "track" are blank. Clone Hero reads them as not set, and YARG as 0: remove those lines, or give them values.',
+			'In "song.ini", "diff_bass" and "track" are blank. Clone Hero and YARG read them as not set: remove those lines, or give them values.',
 		]])
 		expect(await iniIssues(['[song]', 'name = Song', 'video_end_time =', 'icon ='], ['blankIniNumber', 'blankIniValue'])).toEqual([
-			['blankIniNumber', 'In "song.ini", "video_end_time" is blank. Clone Hero reads it as not set, and YARG as 0: remove that line, or give it a value.'],
+			['blankIniNumber', 'In "song.ini", "video_end_time" is blank. Clone Hero and YARG read it as not set: remove that line, or give it a value.'],
 			['blankIniValue', 'In "song.ini", "icon" is blank or -1. Remove that line instead.'],
 		])
 	})

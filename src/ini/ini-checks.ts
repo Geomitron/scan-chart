@@ -94,7 +94,7 @@ export function songIniIssues(input: SongIniInput): MetadataFinding[] {
 	const kept = keepsMidiDrumsFourLane(input.metadata, input.chart) ? ['pro_drums', 'pro_drum'] : []
 	const blank: string[] = keys.filter(key => key !== ignoredIssuesTag && isBlank(key, songSection[key]) && !input.requiredKeys.includes(key)
 		&& !values.missing.includes(key) && !kept.includes(key))
-	// Clone Hero reads a blank number as not set, and YARG as 0; a scanner reads a number's -1 or blank text as not set.
+	// Clone Hero and YARG read a blank number as not set; a scanner reads a number's -1 or blank text as not set.
 	const blankNumbers = blank.filter(key => songSection[key] === '' && isNumberTag(key))
 	const blankStyle = blank.filter(key => !blankNumbers.includes(key))
 	if (blankNumbers.length > 0) {
@@ -102,7 +102,7 @@ export function songIniIssues(input: SongIniInput): MetadataFinding[] {
 		issues.push({
 			metadataIssue: 'blankIniNumber',
 			keys: blankNumbers,
-			description: `In "song.ini", ${keyList(blankNumbers)} ${one ? 'is' : 'are'} blank. Clone Hero reads ${one ? 'it' : 'them'} as not set, and YARG as 0: `
+			description: `In "song.ini", ${keyList(blankNumbers)} ${one ? 'is' : 'are'} blank. Clone Hero and YARG read ${one ? 'it' : 'them'} as not set: `
 				+ `remove ${one ? 'that line' : 'those lines'}, or give ${one ? 'it a value' : 'them values'}.`,
 		})
 	}
