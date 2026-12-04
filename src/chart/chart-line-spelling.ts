@@ -14,12 +14,16 @@ export type ChartEventSection = 'sync' | 'events' | 'track'
  * - `continued`: the rest of a text that runs on from the line before, which `respelled` already holds. Saving removes it.
  * - `asWritten`: a line the games load but don't read as it probably means. scan-chart reads it as they do, and saving
  *   leaves it, for the charter to fix (Q2).
+ * - `noValue`: a `[Song]` number written with a decimal comma, such as `Offset = 0,1`. scan-chart counts the key as not
+ *   set. Clone Hero does too, except where its parse ignores the comma (`cloneHeroSeconds`). Saving leaves the line,
+ *   for the charter to fix.
  * - `unreadable`: a line with no probable meaning. scan-chart ignores it, and saving an edited song removes it (Q3).
  */
 export type ChartLineSpelling =
 	| { readonly kind: 'respelled'; readonly line: string }
 	| { readonly kind: 'continued' }
 	| { readonly kind: 'asWritten' }
+	| { readonly kind: 'noValue'; readonly cloneHeroSeconds?: string }
 	| { readonly kind: 'unreadable' }
 
 const unreadable: ChartLineSpelling = { kind: 'unreadable' }
@@ -175,8 +179,11 @@ const songNumberKeys = new Set(['Resolution', 'Offset', 'Difficulty', 'PreviewSt
  * How scan-chart reads `text`, one trimmed line of `[Song]`, or `null` when it reads it as written. Only number keys
  * and lines a reader can't use are classified:
  * - a number key with other spacing, such as `Resolution=480`: `respelled` as `Resolution = 480`;
- * - a number key whose value isn't a number: `asWritten` for a decimal comma, such as `Offset = 0,1`, which Clone Hero
- *   reads as no value (`float.TryParse` with the invariant culture, SongEntry.cs:696), and `unreadable` otherwise;
+ * - a number key whose value isn't a number: for a decimal comma, such as `Offset = 0,1`, `noValue` (scan-chart's
+ *   `Number` gives nothing), or `asWritten` for `Resolution`, whose leading digits both read; `unreadable` otherwise.
+ *   Clone Hero's `Offset` and `PreviewEnd` parse with `float.TryParse(NumberStyles.Float)` and read no value
+ *   (SongEntry.cs:701, 718), and it doesn't read `Difficulty` from a `.chart`. Its `PreviewStart` parse allows group
+ *   separators, so `12,5` is 125 seconds there (SongEntry.cs:712);
  * - a line that isn't `key = value`, which every reader skips: `unreadable`.
  */
 export function chartSongLineSpelling(text: string): ChartLineSpelling | null {
@@ -190,7 +197,9 @@ export function chartSongLineSpelling(text: string): ChartLineSpelling | null {
 		const line = `${key} = ${written}`
 		return line === text ? null : { kind: 'respelled', line }
 	}
-	return /^[+-]?\d+,\d+$/.test(value) ? asWritten : unreadable
+	if (!/^[+-]?\d+,\d+$/.test(value)) return unreadable
+	if (key === 'Resolution') return asWritten
+	return key === 'PreviewStart' ? { kind: 'noValue', cloneHeroSeconds: String(Number(value.replace(',', ''))) } : { kind: 'noValue' }
 }
 
 /**

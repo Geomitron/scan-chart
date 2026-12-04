@@ -89,15 +89,28 @@ describe('reading a nonstandard .chart line', () => {
 		])
 	})
 
-	it('reads [Song] number keys: other spacing respelled, a decimal comma as the games read it, anything else unreadable', () => {
+	it('reads [Song] number keys: other spacing respelled, a decimal comma as no value (Resolution: its leading digits), anything else unreadable', () => {
 		expect(chartSongSpellings(['Resolution=480', 'Offset = 0,1', 'PreviewStart = omaewamoushindeiru', 'Name = "A"', 'Offset = "0.5"', '"'])).toEqual([
 			{ kind: 'respelled', line: 'Resolution = 480' },
-			{ kind: 'asWritten' },
+			{ kind: 'noValue' },
 			{ kind: 'unreadable' },
 			null,
 			null,
 			{ kind: 'unreadable' },
 		])
+		expect(chartSongSpellings(['Resolution = 480,5', 'PreviewEnd = 30,5', 'Difficulty = 2,5', 'PreviewStart = "12,5"', 'PreviewStart = -0,5'])).toEqual([
+			{ kind: 'asWritten' },
+			{ kind: 'noValue' },
+			{ kind: 'noValue' },
+			{ kind: 'noValue', cloneHeroSeconds: '125' },
+			{ kind: 'noValue', cloneHeroSeconds: '-5' },
+		])
+	})
+
+	it('reads no value from a decimal comma in a [Song] time, and the leading digits of a Resolution', () => {
+		const metadata = (lines: string[]) => parseChartFile(encode(chartText([['Song', ['Resolution = 480', ...lines]], ['SyncTrack', ['0 = B 120000']], ['ExpertSingle', ['0 = N 0 0']]])), 'chart').metadata
+		expect(metadata(['Offset = 0,1', 'PreviewStart = 12,5', 'PreviewEnd = 30,5'])).toMatchObject({ chart_offset: undefined, preview_start_time: undefined, preview_end_time: undefined })
+		expect(parseChartFile(encode(chartText([['Song', ['Resolution = 480,5']], ['SyncTrack', ['0 = B 120000']], ['ExpertSingle', ['0 = N 0 0']]])), 'chart').resolution).toBe(480)
 	})
 })
 
@@ -208,7 +221,7 @@ describe('the issues of a nonstandard .chart file', () => {
 			{
 				code: 'nonstandardChartLine',
 				instrument: null,
-				message: 'The line "Offset = 0,1" isn\'t written the standard way, and Clone Hero doesn\'t read what it probably means. scan-chart reads it as Clone Hero does, and saving leaves it as written, to be fixed by hand.',
+				message: 'The line "Offset = 0,1" isn\'t written the standard way. scan-chart counts it as not set, and so does Clone Hero. Saving leaves it as written, to be fixed by hand.',
 			},
 			{
 				code: 'nonstandardChartLine',
@@ -225,6 +238,21 @@ describe('the issues of a nonstandard .chart file', () => {
 				instrument: null,
 				message: 'The [Song] section has no Resolution. scan-chart reads it as 192, and saving an edit adds it. [Song] and [SyncTrack] aren\'t the first two sections, which YARG needs. Saving an edit moves them.',
 			},
+		])
+	})
+
+	it('say what Clone Hero reads from a [Song] time with a decimal comma, and keep the as-written message for a Resolution', () => {
+		const messages = (lines: string[]) => analyzeChart(resolveChart(song([['Song', lines], ['SyncTrack', ['0 = TS 4', '0 = B 120000']], ['ExpertSingle', ['0 = N 0 0']]])))
+			.issues.filter(issue => issue.code === 'nonstandardChartLine').map(issue => issue.message)
+		expect(messages(['Resolution = 192', 'PreviewStart = 12,5'])).toEqual([
+			'The line "PreviewStart = 12,5" isn\'t written the standard way. scan-chart counts it as not set, but Clone Hero ignores the comma and reads it as 125 seconds. Saving leaves it as written, to be fixed by hand.',
+		])
+		expect(messages(['Resolution = 192', 'Offset = 0,1', 'PreviewEnd = 30,5', 'PreviewStart = 12,5', 'PreviewStart = 1,5'])).toEqual([
+			'2 lines, such as "Offset = 0,1", aren\'t written the standard way. scan-chart counts them as not set, and so does Clone Hero. Saving leaves them as written, to be fixed by hand.',
+			'2 lines, such as "PreviewStart = 12,5", aren\'t written the standard way. scan-chart counts them as not set, but Clone Hero ignores the comma and reads that one as 125 seconds. Saving leaves them as written, to be fixed by hand.',
+		])
+		expect(messages(['Resolution = 480,5'])).toEqual([
+			'The line "Resolution = 480,5" isn\'t written the standard way, and Clone Hero doesn\'t read what it probably means. scan-chart reads it as Clone Hero does, and saving leaves it as written, to be fixed by hand.',
 		])
 	})
 

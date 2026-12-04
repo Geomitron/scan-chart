@@ -276,11 +276,13 @@ function lineIssues(
 	const texts = chartSectionLines(tokens, section).map(line => line.text)
 	// Text before the section's `}`, on its line, is read as a line too.
 	const spellings = spellingsOf(texts.slice(1))
-	const found = { respelled: [] as [string, string][], asWritten: [] as string[], unreadable: [] as string[] }
+	const found = { respelled: [] as [string, string][], asWritten: [] as string[], noValue: [] as string[], noValueRead: [] as [string, string][], unreadable: [] as string[] }
 	spellings.forEach((spelling, index) => {
 		const written = texts[index + 1]
 		if (spelling?.kind === 'respelled') found.respelled.push([written, spelling.line])
 		else if (spelling?.kind === 'asWritten') found.asWritten.push(written)
+		else if (spelling?.kind === 'noValue' && spelling.cloneHeroSeconds === undefined) found.noValue.push(written)
+		else if (spelling?.kind === 'noValue') found.noValueRead.push([written, spelling.cloneHeroSeconds!])
 		else if (spelling?.kind === 'unreadable') found.unreadable.push(written)
 	})
 	const quote = (line: string) => `"${line.length > 80 ? `${line.slice(0, 77)}...` : line}"`
@@ -296,6 +298,14 @@ function lineIssues(
 	if (found.asWritten.length > 0) {
 		const w = words(found.asWritten)
 		issues.push(['nonstandardChartLine', section.name, `${w.lines} ${w.isNot} written the standard way, and Clone Hero doesn't read what ${w.its} probably ${w.means}. scan-chart reads ${w.it} as Clone Hero does, and saving leaves ${w.it} as written, to be fixed by hand.`])
+	}
+	if (found.noValue.length > 0) {
+		const w = words(found.noValue)
+		issues.push(['nonstandardChartLine', section.name, `${w.lines} ${w.isNot} written the standard way. scan-chart counts ${w.it} as not set, and so does Clone Hero. Saving leaves ${w.it} as written, to be fixed by hand.`])
+	}
+	if (found.noValueRead.length > 0) {
+		const w = words(found.noValueRead.map(([written]) => written))
+		issues.push(['nonstandardChartLine', section.name, `${w.lines} ${w.isNot} written the standard way. scan-chart counts ${w.it} as not set, but Clone Hero ignores the comma and reads ${w.that} as ${found.noValueRead[0][1]} seconds. Saving leaves ${w.it} as written, to be fixed by hand.`])
 	}
 	if (found.unreadable.length > 0) {
 		const w = words(found.unreadable)
