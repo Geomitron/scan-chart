@@ -44,10 +44,10 @@ describe('song.ini layout', () => {
 			.toEqual([['iniLayout', 'Line 2 of "song.ini" comes before "[song]". Start the file with "[song]".']])
 	})
 
-	it('reports a second [song] section once, since YARG reads only the last', async () => {
+	it('reports a second [song] section once', async () => {
 		expect(await iniIssues(['[song]', 'name = Song', '[Other]', 'key = value', '[SONG]', 'artist = Band', '[song]', 'year = 2001'], codes)).toEqual([
 			['iniLayout', '"song.ini" has a "[Other]" section. Games read only "[song]": move its tags there, or remove it.'],
-			['iniLayout', 'Line 5 of "song.ini" starts a second "[song]" section. Clone Hero reads the sections as one, and YARG only the last: write every tag in one "[song]" section.'],
+			['iniLayout', 'Line 5 of "song.ini" starts a second "[song]" section. Clone Hero and YARG read the sections as one: write every tag in one "[song]" section.'],
 		])
 	})
 })
@@ -334,10 +334,9 @@ describe('song.ini default values', () => {
 			'In "song.ini", "delay = 0", "modchart = False", "video_start_time = 0" and 2 more change nothing: games read the song the same without them. Remove those lines.',
 		])
 		expect(await unneeded(['delay = 50', 'modchart = True', 'video_start_time = 1000', 'chord_snap_threshold = 2', 'explicit_lyrics = True'])).toEqual([])
-		// Clone Hero reads a delay with a decimal point as not set, and YARG reads the whole milliseconds before the point,
-		// so 0.1 changes nothing in both and 100.5 changes YARG's reading.
+		// Clone Hero and YARG read a delay with a decimal point as not set, so 0.1 and 100.5 change nothing.
 		expect(await keys(['delay = 0.1'])).toEqual([['"delay = ']])
-		expect(await unneeded(['delay = 100.5'])).toEqual([])
+		expect(await keys(['delay = 100.5'])).toEqual([['"delay = ']])
 	})
 
 	it('reports the values of the keys only YARG reads that it reads the same without', async () => {

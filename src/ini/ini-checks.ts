@@ -240,9 +240,8 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	// As getIniInteger reads it.
 	const isZero = (value: string, key: string) => readIniNumber(key, value) === 0
 	const isAtMostZero = (value: string) => (parseDotnetInt(value) ?? 1) <= 0
-	// A delay with a decimal point reads as not set in Clone Hero, and YARG reads the digits before the point, so only one
-	// whose digits before the point are 0 reads as not set in both.
-	check('delay', (value, key) => isZero(value, key) || (value.includes('.') && parseDotnetInt(value.slice(0, value.indexOf('.'))) === 0))
+	// Clone Hero and YARG read a delay with a decimal point as not set, so one reads the same as no delay line.
+	check('delay', (value, key) => isZero(value, key) || value.includes('.'))
 	check('hopo_frequency', isAtMostZero)
 	// hopo_frequency, when it's set, comes first.
 	check('eighthnote_hopo', value => isFalse(value) || metadata.hopo_frequency > 0)
@@ -344,7 +343,7 @@ function layoutIssues(tokens: IniTokens): MetadataFinding[] {
 		else if (isSection) {
 			if (toLowerInvariant(line.slice(1, -1)) !== 'song') report(`[${line}`, `"song.ini" has a "${line}" section. Games read only "[song]": move its tags there, or remove it.`)
 			else if (++songSections === 2) {
-				report('second', `${at} starts a second "[song]" section. Clone Hero reads the sections as one, and YARG only the last: write every tag in one "[song]" section.`)
+				report('second', `${at} starts a second "[song]" section. Clone Hero and YARG read the sections as one: write every tag in one "[song]" section.`)
 			}
 		}
 	})
