@@ -210,8 +210,10 @@ describe('song.ini values', () => {
 		const offset = chartFile([], ['Offset = 0.2'])
 		expect(await values(['song_length = 2100'], codes, offset)).toEqual(short(2100, 2200))
 		expect(await values(['song_length = 2100', 'delay = -500'], codes, offset)).toEqual([])
-		// delay = 0.1 reads as 0, which leaves the Offset to apply.
-		expect(await values(['song_length = 2100', 'delay = 0.1'], codes, offset)).toEqual(short(2100, 2200))
+		// A delay with a decimal point reads as not set, which leaves the Offset to apply.
+		for (const delay of ['0.1', '100.0', '-12.7', '.5']) {
+			expect(await values(['song_length = 2100', `delay = ${delay}`], codes, offset)).toEqual(short(2100, 2200))
+		}
 	})
 
 	it('recommends album_track, unless the album is a single', async () => {
@@ -332,7 +334,8 @@ describe('song.ini default values', () => {
 			'In "song.ini", "delay = 0", "modchart = False", "video_start_time = 0" and 2 more change nothing: games read the song the same without them. Remove those lines.',
 		])
 		expect(await unneeded(['delay = 50', 'modchart = True', 'video_start_time = 1000', 'chord_snap_threshold = 2', 'explicit_lyrics = True'])).toEqual([])
-		// A delay with a decimal point reads by the whole milliseconds before it, so 0.1 is 0 and 100.5 is 100.
+		// Clone Hero reads a delay with a decimal point as not set, and YARG reads the whole milliseconds before the point,
+		// so 0.1 changes nothing in both and 100.5 changes YARG's reading.
 		expect(await keys(['delay = 0.1'])).toEqual([['"delay = ']])
 		expect(await unneeded(['delay = 100.5'])).toEqual([])
 	})

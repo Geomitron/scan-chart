@@ -240,7 +240,9 @@ function unneededKeys(songSection: SongSection, metadata: typeof defaultMetadata
 	// As getIniInteger reads it.
 	const isZero = (value: string, key: string) => readIniNumber(key, value) === 0
 	const isAtMostZero = (value: string) => (parseDotnetInt(value) ?? 1) <= 0
-	check('delay', isZero)
+	// A delay with a decimal point reads as not set in Clone Hero, and YARG reads the digits before the point, so only one
+	// whose digits before the point are 0 reads as not set in both.
+	check('delay', (value, key) => isZero(value, key) || (value.includes('.') && parseDotnetInt(value.slice(0, value.indexOf('.'))) === 0))
 	check('hopo_frequency', isAtMostZero)
 	// hopo_frequency, when it's set, comes first.
 	check('eighthnote_hopo', value => isFalse(value) || metadata.hopo_frequency > 0)

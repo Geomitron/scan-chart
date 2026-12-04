@@ -81,9 +81,12 @@ describe('the [Song] normalization', () => {
 		expect(songSectionAgreement(song(['Offset = -2.046'], '[song]\ndelay = -2046\n'))).toBeNull()
 	})
 
-	it('reads song.ini\'s numbers as Clone Hero does: a delay with a decimal point by the whole milliseconds before it, and int.TryParse otherwise', () => {
-		expect(songSectionAgreement(song(['Offset = 0.5'], '[song]\ndelay = 500.9\n'))).toBeNull()
-		expect(songLines(songSectionAgreement(song(['Offset = 0.25'], '[song]\ndelay = 500.9\n')))).toEqual(['Offset = 0.5'])
+	it('reads song.ini\'s numbers as Clone Hero does: a delay with a decimal point as not set, and int.TryParse otherwise', () => {
+		// A decimal delay leaves the Offset to apply, so song.ini takes it; a whole delay overrides the Offset.
+		const decimal = songSectionAgreement(song(['Offset = 0.5'], '[song]\ndelay = 500.9\n'))
+		expect(decimal && decode(decimal.ini!.tokens.bytes)).toContain('delay = 500')
+		expect(songSectionAgreement(song(['Offset = 0.5'], '[song]\ndelay = 500\n'))).toBeNull()
+		expect(songLines(songSectionAgreement(song(['Offset = 0.25'], '[song]\ndelay = 500\n')))).toEqual(['Offset = 0.5'])
 		// Clone Hero reads diff_band = 4abc as not set, so [Song]'s Difficulty, which it doesn't read, is removed.
 		expect(songLines(songSectionAgreement(song(['Difficulty = 4', 'Resolution = 192'], '[song]\ndiff_band = 4abc\n')))).toEqual(['Resolution = 192'])
 	})

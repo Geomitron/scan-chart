@@ -201,9 +201,14 @@ describe('convertChart', () => {
 	it('copies a [Song] Offset into song.ini when it doesn\'t set delay, which only a .chart reads from [Song]', () => {
 		const { report } = convertChart(chartSong(expert(['0 = N 0 0']), '[song]\r\nname = Song\r\ndelay = 0\r\n', ['Offset = 0.5']), 'mid')
 		expect(report.settings).toEqual([{ key: 'delay', value: '500' }])
-		// A delay with a decimal point reads by the whole milliseconds before it: 0.1 is 0, so the Offset applies.
-		const pointDelay = convertChart(chartSong(expert(['0 = N 0 0']), '[song]\r\nname = Song\r\ndelay = 0.1\r\n', ['Offset = 0.5']), 'mid')
-		expect(pointDelay.report.settings).toEqual([{ key: 'delay', value: '500' }])
+		// A delay with a decimal point reads as not set, so the Offset applies; a whole delay, even -12, keeps it from applying.
+		for (const delay of ['0.1', '100.0', '-12.7', '.5']) {
+			const pointDelay = convertChart(chartSong(expert(['0 = N 0 0']), `[song]\r\nname = Song\r\ndelay = ${delay}\r\n`, ['Offset = 0.5']), 'mid')
+			expect(pointDelay.report.settings).toEqual([{ key: 'delay', value: '500' }])
+		}
+		for (const delay of ['100', '-12']) {
+			expect(convertChart(chartSong(expert(['0 = N 0 0']), `[song]\r\nname = Song\r\ndelay = ${delay}\r\n`, ['Offset = 0.5']), 'mid').report.settings).toEqual([])
+		}
 	})
 
 	it('copies [Song] preview times into song.ini when it doesn\'t set them, but not Moonscraper\'s PreviewEnd = 0', () => {

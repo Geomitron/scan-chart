@@ -228,33 +228,22 @@ describe('scanIni: a delay with a decimal point', () => {
 	const scan = (value: string) => scanIni(buildIni(['[Song]', `delay = ${value}`]))
 	const invalid = (value: string) => `The "delay" value in "song.ini" is "${value}", which is not an integer.`
 
-	it.each([
-		['0.1', 0],
-		['100.0', 100],
-		['-12.7', -12],
-		['.5', 0],
-		['1.5', 1],
-		['1.', 1],
-		['+250.9', 250],
-		['-0.5', 0],
-		['1.2.3', 1],
-		['1.5abc', 1],
-		['1.0e99', 1],
-		['90 .5', 90],
-		['.', 0],
-		['- 1.5', 0],
-		['abc.5', 0],
-		['2147483648.0', 0],
-	])('reads %j by the whole milliseconds before the point, as %j, and reports it', (value, ms) => {
+	it.each(['0.1', '100.0', '-12.7', '.5', '1.5', '1.', '+250.9', '-0.5', '1.2.3', '1.5abc', '1.0e99', '90 .5', '.', '- 1.5', 'abc.5', '2147483648.0'])(
+		'reads %j as not set, and reports it', value => {
+			const { metadata, metadataIssues } = scan(value)
+			expect(metadata!.delay).toBe(0)
+			expect(metadataIssues.map(issue => issue.description)).toContain(invalid(value))
+		})
+
+	it.each([['100', 100], ['-12', -12], ['+250', 250], ['007', 7], ['0', 0]])('reads the whole number %j in milliseconds, without a report', (value, ms) => {
 		const { metadata, metadataIssues } = scan(value)
 		expect(metadata!.delay).toBe(ms)
-		expect(metadataIssues.map(issue => issue.description)).toContain(invalid(value))
+		expect(metadataIssues.map(issue => issue.description)).not.toContain(invalid(value))
 	})
 
-	it('reads only delay by the text before the point', () => {
+	it('reads only delay this way', () => {
 		const { metadata } = scanIni(buildIni(['[Song]', 'delay = 250', 'video_start_time = 1.5']))
 		expect(metadata).toMatchObject({ delay: 250, video_start_time: 0 })
-		expect(scan('250').metadataIssues.map(issue => issue.description)).not.toContain(invalid('250'))
 		// Without ".", a delay reads as int.TryParse reads it.
 		expect(scan('1e3').metadata!.delay).toBe(0)
 		expect(scan('1e3').metadataIssues.map(issue => issue.description)).toContain(invalid('1e3'))

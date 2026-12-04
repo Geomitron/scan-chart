@@ -208,7 +208,7 @@ export function extractSongMetadata(
 		const read = writtenKey(songSection, key)
 		const value = songSection[read]
 		if (value === undefined || value === '' || isQuoted(value)) continue
-		if (isDelayWithPoint(key, value) || parseDotnetInt(value) === null) {
+		if (readIniNumber(key, value) === null) {
 			metadataIssues.push({
 				metadataIssue: 'invalidValue',
 				description: `The "${read}" value in "song.ini" is "${value}", which is not an integer.`,
@@ -296,23 +296,18 @@ function getIniInteger<K extends MetaIntegerKey>(songSection: { readonly [key: s
 }
 
 /**
- * Reads a song.ini number as Clone Hero does: `int.TryParse` (see `parseDotnetInt`), but a `delay` containing "." by
- * the text before the first ".", as whole milliseconds (StrikeCore `IniFile.GetTimeMs`, as YARG reads it). -1, which a
+ * Reads a song.ini number as Clone Hero does: `int.TryParse` (see `parseDotnetInt`), but a `delay` containing "." is
+ * not a number, so it reads as not set and a `.chart` `[Song]` Offset applies (Clone Hero change 9). -1, which a
  * scanner reads as not set, is returned as -1.
  * @returns the number, or `null` when the value isn't one a scanner reads, so the key's default is read instead.
  */
 export function readIniNumber(key: string, value: string): number | null {
-	return parseDotnetInt(isDelayWithPoint(key, value) ? value.slice(0, value.indexOf('.')) : value)
+	return key === 'delay' && value.includes('.') ? null : parseDotnetInt(value)
 }
 
 /** Whether `value` is in quotation marks, which games keep as part of it. */
 export function isQuoted(value: string): boolean {
 	return value.length >= 2 && value.startsWith('"') && value.endsWith('"')
-}
-
-/** Whether `value` is a `delay` with a decimal point, which games read by the whole milliseconds before it. */
-function isDelayWithPoint(key: string, value: string): boolean {
-	return key === 'delay' && value.includes('.')
 }
 
 /**

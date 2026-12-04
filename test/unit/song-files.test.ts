@@ -41,6 +41,13 @@ describe('song files', () => {
 		expect(issues.map(issue => [issue.scope, issue.code, issue.file])).toEqual(Array(4).fill(['metadata', 'missingValue', 'song.ini']))
 	})
 
+	it('read a song.ini delay with a decimal point as not set, so [Song]\'s Offset applies, and a whole delay as milliseconds', async () => {
+		const delayed = async (delay: string) => (await parseSongMetadata([{ fileName: 'notes.chart', data: chart }, { fileName: 'song.ini', data: encode(`[song]\r\ndelay = ${delay}\r\n`) }])).metadata
+		for (const delay of ['0.1', '100.0', '-12.7', '.5']) expect(await delayed(delay)).toMatchObject({ delay: 0, chartOffsetMs: 561 })
+		expect(await delayed('100')).toMatchObject({ delay: 100, chartOffsetMs: 561 })
+		expect(await delayed('-12')).toMatchObject({ delay: -12, chartOffsetMs: 561 })
+	})
+
 	it('give [Song]\'s metadata when there\'s no song.ini, read as song.ini values are', async () => {
 		const files = [{ fileName: 'notes.chart', data: chart }, { fileName: 'song.ogg', data: new Uint8Array(0) }]
 		const { metadata, issues } = await parseSongMetadata(files)
