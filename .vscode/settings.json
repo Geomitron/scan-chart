@@ -37,8 +37,11 @@
 		}
 	},
 	"[typescript]": {
-		"editor.defaultFormatter": "rvest.vs-code-prettier-eslint",
-		"editor.formatOnSaveMode": "file"
+		"editor.defaultFormatter": "esbenp.prettier-vscode",
+		"editor.formatOnSaveMode": "file",
+		"editor.codeActionsOnSave": {
+			"source.fixAll.eslint": "explicit"
+		}
 	},
 	"[css]": {
 		"editor.defaultFormatter": "sibiraj-s.vscode-scss-formatter",
@@ -77,9 +80,6 @@
 			"orderLevel": 40
 		}
 	],
-	"eslint.options": {
-		"extensions": [".ts", ".html"]
-	},
 	"files.associations": { "*.scss": "postcss" },
 	"eslint.validate": [
 		"typescript",
