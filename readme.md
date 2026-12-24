@@ -1,35 +1,35 @@
-This package scans charts for rhythm games like Clone Hero and produces useful metadata about them.
+Use scan-chart to scan charts for rhythm games such as Clone Hero and extract their metadata.
 
-`parseChartFile` has been designed to produce the exact same result as Clone Hero.
-This has been validated on 40,000 charts, including some that were deliberately designed to test parsing edge cases.
+`parseChartFile` is designed to produce exactly the same result as Clone Hero.
+Tests confirmed that the results matched on 40,000 charts, including charts designed to test parsing edge cases.
 
 # Testing
 
-Before running tests, you need the following:
+Prepare a local checkout before running the tests.
 
-- Locally clone the repository
-- Install NodeJS >= v24.6.0
-- Run `npm i`
+1. Clone the repository.
+2. Install NodeJS >= v24.6.0.
+3. Run `npm i`.
 
-To run unit tests, use:
+Run the unit tests with the following command.
 
 ```bash
 $ npm test
 ```
 
-Corpus tests use a local chart library that is not committed. Run a differential scan against the published baseline with:
+For corpus tests, supply a local library of chart folders. Don’t commit the library. Use a differential scan to compare your working tree with the published baseline.
 
 ```bash
 $ npm run corpus:diff -- --input <corpus>
 ```
 
-Run reference parity against HashScanTool with:
+To compare track hashes with HashScanTool, run the reference parity test.
 
 ```bash
 $ npm run corpus:parity -- --input <corpus> --ch-bin <HashScanTool.exe>
 ```
 
-The legacy hash JSON helper is still available with `npm run test:cli -- --inputFolder <corpus> --outputFolder <output>`.
+To generate hash JSON with the legacy helper, run `npm run test:cli -- --inputFolder <corpus> --outputFolder <output>`.
 
 # API
 

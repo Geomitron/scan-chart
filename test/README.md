@@ -1,18 +1,18 @@
 # Tests
 
-`test/unit` contains in-memory vitest unit tests.
+The vitest unit tests in `test/unit` run in memory.
 
-Run the library against a local chart folder or corpus and print the JSON output with:
+To print the library’s JSON output for a local chart folder or a collection of chart folders (a corpus), run this command.
 
 ```bash
 $ npm run scan -- --input <chart-or-corpus>
 ```
 
-`test/corpus` contains bring-your-own corpus tests:
+For the tests in `test/corpus`, supply your own corpus. Choose the comparison you need.
 
-- Differential scan: `npm run corpus:diff -- --input <corpus>`
-- Reference parity: `npm run corpus:parity -- --input <corpus> --ch-bin <HashScanTool.exe>`
+- Run a differential scan with `npm run corpus:diff -- --input <corpus>`.
+- Check reference parity with `npm run corpus:parity -- --input <corpus> --ch-bin <HashScanTool.exe>`.
 
-Corpus snapshots, reports, caches, and investigation bundles are written under `test/corpus/snapshots/`. The corpus and HashScanTool binary are local inputs and are not committed.
+The tests write snapshots, reports, caches, and investigation bundles to `test/corpus/snapshots/`. Keep your corpus and the HashScanTool binary local. Don’t commit either one.
 
-Vocabulary is defined in `../CONTEXT.md`.
+See `../CONTEXT.md` for definitions of the testing terms.
